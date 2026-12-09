@@ -135,7 +135,7 @@
               "timeout": "2m0s"
             },
             {
-              "command": "npx --no-install tsc --noEmit -p .",
+              "command": "npx --no-install --offline tsc --noEmit -p .",
               "languages": [
                 "typescript"
               ],
@@ -150,7 +150,7 @@
               "timeout": "2m0s"
             },
             {
-              "command": "npx --no-install eslint --no-warn-ignored {files}",
+              "command": "npx --no-install --offline eslint --no-warn-ignored {files}",
               "languages": [
                 "typescript",
                 "javascript"

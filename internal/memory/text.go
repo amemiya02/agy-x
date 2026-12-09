@@ -8,6 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/amemiya02/agy-x/internal/fileuri"
 	"github.com/amemiya02/agy-x/internal/lazyre"
 	"github.com/amemiya02/agy-x/internal/textutil"
 )
@@ -348,11 +349,9 @@ func relPath(ws, p string) (string, bool) {
 	if p == "" {
 		return "", false
 	}
-	if strings.HasPrefix(p, "file://") {
-		p = strings.TrimPrefix(p, "file://")
-		if len(p) > 2 && p[0] == '/' && p[2] == ':' { // file:///C:/x
-			p = p[1:]
-		}
+	p, ok := fileuri.Path(p)
+	if !ok {
+		return "", false
 	}
 	native := filepath.FromSlash(p)
 	if filepath.IsAbs(native) || isWindowsAbs(p) {

@@ -127,17 +127,35 @@ export class HostPage {
     return this.page.evaluate(([n, a]) => window.agyxHost.call(n, a), [name, args] as const);
   }
 
-  /** waitPersisted waits until the view wrote key (without the view
-   * prefix) to app_ui_state with a value match accepts, and the write
-   * succeeded: eager persistence means it lands before any teardown. */
+  /** waitPersisted waits until the view's latest completed write of key
+   * (without the view prefix) to app_ui_state succeeded with a value match
+   * accepts: eager persistence means it lands before any teardown. Only the
+   * latest counts. An earlier write of the same value (a view selecting its
+   * tab at boot) would end the wait while the write that matters is still
+   * on its way, and a teardown then loses it. Writes of one key complete in
+   * order (Persister). */
   async waitPersisted(key: string, match: (v: any) => boolean): Promise<void> {
     const view = await this.viewName();
+    await this.waitPersistedWhere((k) => k === `${view}:${key}`, match);
+  }
+
+  /** waitPersistedPrefix is waitPersisted for the latest write of any key
+   * that starts with prefix (without the view prefix), for keys that carry
+   * a hash, such as a draft keyed by its file. */
+  async waitPersistedPrefix(prefix: string, match: (v: any) => boolean): Promise<void> {
+    const view = await this.viewName();
+    await this.waitPersistedWhere((k) => k.startsWith(`${view}:${prefix}`), match);
+  }
+
+  private async waitPersistedWhere(keyOK: (key: string) => boolean, match: (v: any) => boolean): Promise<void> {
     await expect
-      .poll(async () =>
-        (await this.events("call-done")).some(
-          (e) => e.detail.name === "app_ui_state" && e.detail.args.key === `${view}:${key}` && !e.detail.isError && match(e.detail.args.value?.v),
-        ),
-      )
+      .poll(async () => {
+        const writes = (await this.events("call-done")).filter(
+          (e) => e.detail.name === "app_ui_state" && keyOK(String(e.detail.args.key)) && e.detail.args.value !== undefined,
+        );
+        const last = writes[writes.length - 1];
+        return !!last && !last.detail.isError && match(last.detail.args.value?.v);
+      })
       .toBe(true);
   }
 

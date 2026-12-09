@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -536,8 +537,12 @@ func TestImportLookupsStayInsideRoots(t *testing.T) {
 }
 
 func TestDataDirRefusalIgnoresCase(t *testing.T) {
-	if !withinFold("/Data/AGY", "/data/agy/x.md", true) || withinFold("/Data/AGY", "/data/agy/x.md", false) {
+	if !withinFold("/Data/AGY", "/data/agy/x.md", true) {
 		t.Error("withinFold")
+	}
+	// paths.IsWithin itself ignores case on Windows.
+	if runtime.GOOS != "windows" && withinFold("/Data/AGY", "/data/agy/x.md", false) {
+		t.Error("withinFold ignored case without fold")
 	}
 	if withinFold("/Data/AGY", "/data/agyx/x.md", true) {
 		t.Error("withinFold matched a sibling prefix")
@@ -599,6 +604,17 @@ func TestSymlinkEscapes(t *testing.T) {
 	wantSkipped(t, b, ".claude/rules/shared", SkipUnsafe)
 	wantSkipped(t, b, ".claude/rules/team/team.md", "")
 	wantContains(t, b.Text, "TEAM rules")
+}
+
+func TestWin32Trims(t *testing.T) {
+	for p, want := range map[string]bool{
+		"docs/a.md.": true, `docs\a.md `: true, "a..": true,
+		"docs/a.md": false, ".": false, "..": false, "docs/..": false, "./a.md": false, ".claude/x": false,
+	} {
+		if got := win32Trims(p); got != want {
+			t.Errorf("win32Trims(%q) = %v, want %v", p, got, want)
+		}
+	}
 }
 
 func TestScanImports(t *testing.T) {

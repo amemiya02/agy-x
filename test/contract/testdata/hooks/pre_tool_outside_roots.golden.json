@@ -1,4 +1,4 @@
 {
   "decision": "ask",
-  "reason": "$HOME/evil.txt (resolves to $HOME/evil.txt) is outside the project (workspace, worktree and sandbox.writable_roots) (managed.write-outside-roots); approve to continue."
+  "reason": "$HOME/evil.txt is outside the project (workspace, worktree and sandbox.writable_roots) (managed.write-outside-roots); approve to continue."
 }

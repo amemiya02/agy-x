@@ -7,6 +7,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/amemiya02/agy-x/internal/config"
 	"github.com/amemiya02/agy-x/internal/protocol"
 	"github.com/amemiya02/agy-x/internal/state"
 	"github.com/amemiya02/agy-x/internal/store"
@@ -52,10 +53,15 @@ func (p *profiles) load(ctx context.Context) error {
 
 // resolve returns the active profile name for a workspace and its source.
 func (p *profiles) resolve(ws string) (string, string) {
+	return p.resolveWith(ws, p.d.workspaceConfig(ws).Config)
+}
+
+// resolveWith resolves the active profile using an already-loaded config so
+// hot paths (PreToolUse) do not revalidate config layers twice.
+func (p *profiles) resolveWith(ws string, cfg *config.Config) (string, string) {
 	p.mu.RLock()
 	o, ok := p.overrides[ws]
 	p.mu.RUnlock()
-	cfg := p.d.workspaceConfig(ws).Config
 	if ok {
 		if _, exists := cfg.Profiles[o]; exists {
 			return o, "session"
@@ -105,8 +111,9 @@ ON CONFLICT(root) DO UPDATE SET active_profile=excluded.active_profile, updated_
 }
 
 func (d *Daemon) profileResult(ws string) protocol.ProfileResult {
-	name, src := d.profiles.resolve(ws)
-	avail := d.workspaceConfig(ws).Config.ProfileNames()
+	cfg := d.workspaceConfig(ws).Config
+	name, src := d.profiles.resolveWith(ws, cfg)
+	avail := cfg.ProfileNames()
 	slices.Sort(avail)
 	return protocol.ProfileResult{Workspace: ws, Profile: name, Available: avail, Source: src}
 }

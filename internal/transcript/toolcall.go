@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/amemiya02/agy-x/internal/fileuri"
 	"github.com/amemiya02/agy-x/internal/policy"
 )
 
@@ -188,19 +189,15 @@ func normKey(k string) string {
 	return k
 }
 
-// cleanPath strips a file:// scheme and cleans the path lexically.
+// cleanPath turns a file:// URI into its path and cleans the path lexically.
+// A URI naming another host is kept as it is.
 func cleanPath(p string) string {
 	p = strings.TrimSpace(p)
 	if p == "" {
 		return ""
 	}
-	if after, ok := strings.CutPrefix(p, "file://"); ok {
-		p = after
-		if len(p) > 2 && p[0] == '/' && p[2] == ':' {
-			p = p[1:] // file:///C:/x
-		}
-	}
-	if strings.Contains(p, markerOpen) {
+	p, ok := fileuri.Path(p)
+	if !ok || strings.Contains(p, markerOpen) {
 		return p
 	}
 	return filepath.Clean(p)

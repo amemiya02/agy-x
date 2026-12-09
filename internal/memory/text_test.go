@@ -1,6 +1,7 @@
 package memory
 
 import (
+	"runtime"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -117,24 +118,45 @@ func TestLooksLikeInjection(t *testing.T) {
 }
 
 func TestRelPath(t *testing.T) {
-	cases := []struct {
+	type relCase struct {
 		in, want string
 		ok       bool
-	}{
-		{"/work/proj/a/b.go", "a/b.go", true},
-		{"file:///work/proj/a/b.go", "a/b.go", true},
+	}
+	cases := []relCase{
+		{absPath("/work/proj/a/b.go"), "a/b.go", true},
 		{"a/./b/../c.go", "a/c.go", true},
-		{"/work/proj", "", true},
-		{"/work/other/x.go", "", false},
+		{absPath("/work/proj"), "", true},
+		{absPath("/work/other/x.go"), "", false},
 		{"../escape.go", "", false},
 		{"a/../../escape.go", "", false},
 		{"", "", false},
 	}
+	if runtime.GOOS == "windows" {
+		cases = append(cases,
+			relCase{"file:///C:/work/proj/a/b.go", "a/b.go", true},
+			relCase{"file:///c%3A/work/proj/a%20b.go", "a b.go", true},
+			relCase{`c:\WORK\proj\a\b.go`, "a/b.go", true},
+			relCase{"C:/work/proj/a/b.go", "a/b.go", true},
+			relCase{`D:\work\proj\a.go`, "", false},
+			relCase{"/work/proj/a.go", "", false},
+			relCase{"file://server/share/work/proj/a.go", "", false},
+		)
+	} else {
+		cases = append(cases,
+			relCase{"file:///work/proj/a/b.go", "a/b.go", true},
+			relCase{"file:///work/proj/a%20b.go", "a b.go", true},
+			relCase{"file://localhost/work/proj/a.go", "a.go", true},
+			relCase{"file://server/work/proj/a.go", "", false},
+		)
+	}
 	for _, c := range cases {
-		got, ok := relPath("/work/proj", c.in)
+		got, ok := relPath(absPath("/work/proj"), c.in)
 		if got != c.want || ok != c.ok {
 			t.Errorf("relPath(%q) = %q %v, want %q %v", c.in, got, ok, c.want, c.ok)
 		}
+	}
+	if got := relativizeText(`C:\w`, `C:\w\a.go:1: x; C:/w/b.go:2: y`); got != "a.go:1: x; b.go:2: y" {
+		t.Errorf("relativizeText = %q", got)
 	}
 	if commonScope("a/b/c", "a/b/d") != "a/b" || commonScope("a", "b") != "" || commonScope("x", "x") != "x" {
 		t.Fatal("commonScope")

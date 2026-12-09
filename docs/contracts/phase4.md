@@ -140,7 +140,9 @@ saved content. The schema has no network allow-list, only the per-profile
   error, and at most 3 app calls in flight, both as the host saw them and
   in each view's own queue.
 * Specs: `inline.spec.ts` (every card kind from a real result, first
-  `size-changed` ≤ 20 ms after the skeleton mark, ≤ 150 px collapsed and
+  `size-changed` ≤ 20 ms after the skeleton mark, enforced with
+  `AGYX_UI_TIMING=1`; the view's own share, without the host handshake,
+  ≤ 10 ms in every run; ≤ 150 px collapsed and
   ≤ 800 px expanded, expand state across an abrupt and a graceful
   teardown, rewind and undo, theme), `sidepanel.spec.ts`,
   `dashboard.spec.ts` and `config-viewer.spec.ts` (every tab renders the

@@ -111,7 +111,10 @@ name = "tsc"
 languages = ["typescript"]
 match = ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"]
 require_file = "tsconfig.json"
-command = "npx --no-install tsc --noEmit -p ."
+# --offline: run the project's (or a global) tsc, never resolve a package
+# from the registry. Without a local tsc npm would look one up online, which
+# the sandbox's network block stalls for a minute before failing.
+command = "npx --no-install --offline tsc --noEmit -p ."
 timeout = "120s"
 
 [[gate.checks]]
@@ -119,7 +122,7 @@ name = "eslint"
 languages = ["typescript", "javascript"]
 match = ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs"]
 require_file = "node_modules/.bin/eslint"
-command = "npx --no-install eslint --no-warn-ignored {files}"
+command = "npx --no-install --offline eslint --no-warn-ignored {files}"
 timeout = "90s"
 
 [[gate.checks]]

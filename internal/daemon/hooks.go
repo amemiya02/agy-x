@@ -146,7 +146,7 @@ func (d *Daemon) onPreToolUse(ctx context.Context, in *protocol.HookInput, c con
 	}
 	loaded := d.workspaceConfig(ws)
 	cfg := loaded.Config
-	profile, _ := d.profiles.resolve(ws)
+	profile, _ := d.profiles.resolveWith(ws, cfg)
 	cwd := argString(tc.Args, "Cwd", "cwd", "WorkingDirectory")
 	if cwd == "" {
 		cwd = in.Cwd
@@ -223,15 +223,37 @@ func (d *Daemon) onPreToolUse(ctx context.Context, in *protocol.HookInput, c con
 		out.Reason = strings.TrimSpace(out.Reason + " (" + unfit + ")")
 	}
 	if out.Decision != protocol.DecisionDeny && ws != "" && subject.Class != policy.ClassRead {
-		// Anything that may change the workspace waits (bounded) for the
-		// turn-start snapshot, so the snapshot precedes the change: a file
-		// the turn creates must not be part of "start of turn", or the gate
-		// misses it and a rewind to the turn start keeps it.
+		// Anything that may change the workspace waits (bounded, at most
+		// once) for the turn-start snapshot, so the snapshot precedes the
+		// change: a file the turn creates must not be part of "start of turn",
+		// or the gate misses it and a rewind to the turn start keeps it.
+		var pw preWriteCapture
 		if subject.Class == policy.ClassWrite {
-			d.capturePreWrite(ctx, c, ws, tc, subject)
+			if cur, ok := d.convs.get(c.ID); ok && (cur.turnCkpt == nil || isClosed(cur.turnCkpt)) {
+				pw.knownCkpt = cur.lastCheckpoint
+			}
+			pw = d.capturePreWrite(ctx, ws, tc, subject, pw.knownCkpt)
 			d.sub.phase3.noteTurnWrites(c.ID, subject.WritePaths)
 		}
-		d.waitTurnCheckpoint(ctx, c.ID, preToolCheckpointWait)
+		d.waitTurnCheckpoint(ctx, c.ID, d.turnCheckpointWait())
+		if len(pw.blobs) > 0 {
+			cur, _ := d.convs.get(c.ID)
+			if pw.skippedJournal && pw.sh != nil {
+				gen, genOK := pw.sh.PruneGen()
+				if cur.lastCheckpoint != pw.knownCkpt || !pw.pruneGenOK || !genOK || gen != pw.pruneGen {
+					// The checkpoint changed or a Prune ran (or prune-gen
+					// became unreadable) while we were capturing; the tool has
+					// not run yet, so re-capture to write and journal the
+					// pre-write bytes unconditionally.
+					if fresh, err := pw.sh.CaptureFiles(pw.existing, pw.reason); err != nil {
+						d.log.Warn("pre-write recapture failed", "tool", tc.Name, "err", err)
+					} else {
+						pw.blobs = fresh
+					}
+				}
+			}
+			d.attachBlobs(cur.lastCheckpoint, pw.blobs)
+		}
 	}
 	if isAgyx && out.Decision != protocol.DecisionDeny {
 		// Announce the call for tool.call attribution (attrib.go); a denied
@@ -262,38 +284,65 @@ func (d *Daemon) engine(l *config.Loaded) (*policy.Engine, error) {
 	return e, nil
 }
 
+type preWriteCapture struct {
+	sh             *vcs.Shadow
+	existing       []string
+	reason         string
+	blobs          []vcs.PathBlob
+	knownCkpt      string
+	pruneGen       string
+	pruneGenOK     bool
+	skippedJournal bool
+}
+
 // capturePreWrite stores the current bytes of every file the tool is about
-// to modify or delete (including gitignored files) as shadow blobs attached
-// to the conversation's latest checkpoint, so rewind is lossless.
-func (d *Daemon) capturePreWrite(ctx context.Context, c conversation, ws string, tc *protocol.ToolCall, s policy.Subject) {
+// to modify or delete (including gitignored files) as shadow blobs so the
+// caller can attach them to the conversation's latest checkpoint once any
+// in-flight turn checkpoint has settled.
+func (d *Daemon) capturePreWrite(ctx context.Context, ws string, tc *protocol.ToolCall, s policy.Subject, knownCheckpoint string) preWriteCapture {
+	out := preWriteCapture{knownCkpt: knownCheckpoint}
 	if len(s.WritePaths) == 0 {
-		return
+		return out
 	}
 	sh := d.shadow(ctx, ws)
 	if sh == nil {
-		return
+		return out
 	}
-	reason := "pre-write"
+	out.sh = sh
+	out.reason = "pre-write"
 	if strings.Contains(strings.ToLower(tc.Name), "delete") || strings.Contains(strings.ToLower(tc.Name), "remove") {
-		reason = "delete"
+		out.reason = "delete"
 	}
-	var existing []string
 	for _, p := range s.WritePaths {
 		if fi, err := os.Lstat(p); err == nil && !fi.IsDir() {
-			existing = append(existing, p)
+			out.existing = append(out.existing, p)
 		}
 	}
-	if len(existing) == 0 {
-		return
+	if len(out.existing) == 0 {
+		return out
 	}
-	blobs, err := sh.CaptureFiles(existing, reason)
+	out.pruneGen, out.pruneGenOK = sh.PruneGen()
+	ckpt := knownCheckpoint
+	if !out.pruneGenOK {
+		ckpt = ""
+	}
+	blobs, skippedJournal, err := sh.CaptureFilesForCheckpoint(out.existing, out.reason, ckpt)
 	if err != nil {
 		d.log.Warn("pre-write capture failed", "tool", tc.Name, "err", err)
-		return
+		return out
 	}
-	d.waitTurnCheckpoint(ctx, c.ID, preToolCheckpointWait)
-	cur, _ := d.convs.get(c.ID)
-	d.attachBlobs(cur.lastCheckpoint, blobs)
+	out.blobs = blobs
+	out.skippedJournal = skippedJournal
+	return out
+}
+
+func isClosed(ch <-chan struct{}) bool {
+	select {
+	case <-ch:
+		return true
+	default:
+		return false
+	}
 }
 
 // attachBlobs records captured blobs against a checkpoint (first capture of a
@@ -449,6 +498,13 @@ func (d *Daemon) runTurnCheckpoint(ctx context.Context, convID, ws string, turn 
 			}
 		})
 	}
+}
+
+func (d *Daemon) turnCheckpointWait() time.Duration {
+	if d.checkpointWait > 0 {
+		return d.checkpointWait
+	}
+	return preToolCheckpointWait
 }
 
 func (d *Daemon) waitTurnCheckpoint(ctx context.Context, convID string, max time.Duration) {

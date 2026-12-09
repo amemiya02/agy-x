@@ -241,15 +241,18 @@ func ensureACLs(cachePath, sid string, wants []aclWant, ops aclOps, now func() t
 	return errors.Join(errs...)
 }
 
-// capabilitySIDString derives agy-x's per-user capability SID
-// (S-1-15-3-1024-<8 sub-authorities>, the shape of a named capability SID)
-// from the user's SID string. It never appears in a normal token, so only
-// processes holding the sandbox token match ACEs granted to it.
+// capabilitySIDString derives agy-x's per-user capability SID from the
+// user's SID string: a synthetic SID shaped like a domain account's
+// (S-1-5-21-<4 sub-authorities>) that names no real account. It never
+// appears in a normal token, so only processes holding the sandbox token
+// match ACEs granted to it. It is not an AppContainer capability SID
+// (S-1-15-3-…): CreateRestrictedToken refuses those as restricting SIDs
+// with ERROR_INVALID_PARAMETER.
 func capabilitySIDString(userSID string) string {
 	h := sha256.Sum256([]byte("agy-x sandbox capability\x00" + strings.ToUpper(userSID)))
 	var b strings.Builder
-	b.WriteString("S-1-15-3-1024")
-	for i := 0; i < 8; i++ {
+	b.WriteString("S-1-5-21")
+	for i := 0; i < 4; i++ {
 		b.WriteByte('-')
 		b.WriteString(strconv.FormatUint(uint64(binary.LittleEndian.Uint32(h[i*4:])), 10))
 	}

@@ -36,7 +36,7 @@ type codec struct {
 }
 
 func newCodec(c net.Conn) *codec {
-	return &codec{r: bufio.NewReaderSize(c, 64<<10), w: bufio.NewWriterSize(c, 64<<10)}
+	return &codec{r: bufio.NewReaderSize(c, 8<<10), w: bufio.NewWriterSize(c, 8<<10)}
 }
 
 func (c *codec) read() ([]byte, error) {

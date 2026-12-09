@@ -535,8 +535,276 @@ Final gate, run on the final code after the fixes from all three review passes:
   * cosign signing and verification, which need GitHub's OIDC token.
   * Linux and Windows runtime (sandboxes, pipe DACLs, Job Objects, the
     race detector on Windows): the CI matrix runs them. Everything is
-    compiled and vetted for those targets here.
+    compiled and vetted for those targets here. (Since the first CI runs
+    the Linux runtime also runs locally, in a container; see the CI
+    section.)
   * `pnpm install --frozen-lockfile` offline: this machine's pnpm cache
     lacks registry metadata for one package, with or without this phase's
     lockfile change. CI installs with network access.
   * A live Antigravity session, because `agy -p` uses quota.
+
+## CI — the first runs on GitHub Actions
+
+The first push to GitHub ran the CI matrix for the first time: Linux,
+Windows and macOS go jobs, two UI jobs, the format and cross-build job and
+the release dry run. Everything but format failed. The fixes were iterated
+on a temporary branch with manually started runs; main took them only when
+every job passed.
+
+* Product bugs the runs found:
+  * **Linux: bwrap could not hide or bind a path behind an absolute
+    symlink** (`/var/run` → `/run`): it creates mount targets before the
+    pivot, so `/var/run/docker.sock` failed every sandboxed command on the
+    runner. Mount targets are now resolved, and hidden paths are deduped by
+    resolved target (`TestBwrapMountsResolvedTargets`).
+  * **Linux and Windows: a worktree's missing `config.worktree` could be
+    created by the sandboxed process,** because bind mounts and ACEs only
+    protect paths that exist. The sandbox now creates it empty, as it does
+    the `.agy-x` dir, before the read-only binds or ACEs are applied.
+  * **Windows: the daemon spawn failed inside a job that forbids
+    breakaway** (the Actions runner, some launchers). `CREATE_BREAKAWAY_
+    FROM_JOB` fails there with access denied; the start is retried without
+    it.
+  * **Windows: the sandbox does not stop deletes, so it is off.** Once the
+    token could be created, a real escape test ran under it on the runner:
+    creating, writing and re-ACLing files outside the writable roots were
+    blocked, but `del` and `rd /s` there succeeded, and inside the
+    workspace a command could delete a protected hook and rename `.git`
+    (then build a new one with a hook that runs outside the sandbox). The
+    restricting SIDs of a WRITE_RESTRICTED token are not consulted for
+    DELETE. The probe now also tries a delete outside the granted
+    directory and reports the sandbox unavailable when it succeeds, as it
+    does on the runners: on Windows `dev` asks before each command,
+    `strict` denies, and the gate reports that it could not run its
+    checks. `TestWindowsSandboxEscapes` is the acceptance test for a
+    replacement (low integrity labels or an AppContainer, say).
+    * The token also gained Everyone as a restricting SID, as Windows'
+      own write-restricted services have: without it Windows
+      PowerShell's .NET runtime does not start (`0x80070005`, with and
+      without `LUA_TOKEN`; `TestWindowsPowerShellStartsInSandbox` logs
+      each variant).
+    * The probe itself tested the temp dir's ACL rather than the token
+      once a sandboxed command had granted the temp dir, a writable root,
+      to the capability SID: its directory now has a protected DACL.
+  * **Windows: `CreateRestrictedToken` refused the sandbox's capability
+    SID** with `ERROR_INVALID_PARAMETER`: it had the shape of an
+    AppContainer capability SID (`S-1-15-3-…`), which a restricted token
+    cannot carry. It is now a synthetic `S-1-5-21-…` SID derived from a
+    hash, and the error names the SIDs (`TestWindowsSandboxToken`).
+  * **Windows: paths.** Drive-relative and rooted paths in policy subjects,
+    `file:///c%3A/x` and `file://host/share` URIs from hosts, trailing dots
+    and spaces in rule-bridge imports (Win32 drops them), and gate anchors
+    printed with `\` all resolved wrongly. Each now has a test.
+  * **Windows: PowerShell lines.** Managed path rules now also see the
+    operands of the restrict-only POSIX reading of a PowerShell or cmd
+    line; a restrict-only command that repeats a real one is left to the
+    real one, so a specific allow rule still wins.
+  * **Windows: doctor could not read the pipe's DACL:**
+    `GetNamedSecurityInfo` with `SE_KERNEL_OBJECT` does not open pipes. It
+    now opens the pipe anonymously with `READ_CONTROL`. It also compared
+    trustees as text, so the runner's built-in Administrator (SDDL alias
+    `LA`) failed the check; aliases are resolved to SIDs now.
+  * **Gate: `npx` installed tools it did not have.** The default `tsc` and
+    `eslint` checks run `npx --no-install --offline`, and a missing tool
+    is reported as missing (`ENOTCACHED`, `npx canceled`).
+  * **Release: the plugin archive lacked `rules/`, `agents/` and
+    `assets/`.** goreleaser's `dir/**/*` does not match files directly in
+    `dir`; the globs name both levels, and the release check compares the
+    archive with `git ls-files`.
+* Test fixes (the product was right):
+  * goldens and paths that assumed macOS (`/private/var`, `/` separators,
+    `bash` as `sh`); the Windows policy explanation has its own golden,
+    because Windows also reads the line as PowerShell;
+  * a race in the no-new-privs peer test: no_new_privs is per thread, so
+    the child now sets it and then execs;
+  * read-order races in the peak-RSS test and timing bounds that assumed
+    an idle machine: the strict bounds now run only with
+    `AGYX_CHAOS_TIMING=1`, `AGYX_PERF=1` or `AGYX_UI_TIMING=1`, and other
+    runs get load-scaled bounds;
+  * the UI persistence waits, which matched an earlier identical write
+    (the dashboard selecting its tab at boot) and let the test end before
+    the debounced final write; they now wait for the latest write for the
+    key;
+  * the client spawn-window test, whose long temp dir moved the socket to
+    a directory only `ResolveIn` creates.
+* A reviewer pass of the fixes found, and these were fixed:
+  * **A failing check could be reported as skipped.** The `npx` pattern
+    was matched anywhere in a check's output, so a tsc diagnostic quoting
+    `npm error code ENOTCACHED` made tsc "not installed". Separately, any
+    output containing `CommandNotFoundException` skipped any check (an
+    older rule). npm's lines must now start with `npm`, and PowerShell's
+    error must name the program the check runs (its message, in the 5.1
+    and 7 wordings, or 5.1's category line).
+  * **A swapped path could become writable under bwrap.** Read-write
+    binds followed symlinks after resolution was added; a writable root or
+    pin that resolves elsewhere is now not bound at all. A hidden path
+    inside a hidden directory is left to that directory's tmpfs (bwrap
+    could not create its mount target there).
+  * Policy and the tools read `file://C:/x` and `file://host/share` URIs
+    differently on Windows. On Windows both now use one implementation
+    (`internal/fileuri`), which also reads the device namespaces
+    (`file://./C:/x`, `file://%3F/C:/x`) as the plain paths. Elsewhere
+    policy still reads a URI that names a host or a drive as an absolute
+    path, the more restrictive reading.
+  * Two robustness fixes in the policy engine: an argument evaluation
+    order the Go spec leaves open, and a match key that two commands could
+    share.
+* A second reviewer pass found, and these were fixed:
+  * **The new match key still collided** (a view's word count ran into
+    the first word's length), and the collision was reproduced: a nested
+    restrict-only command shaped to match a real one made a user deny
+    rule's command come out allowed. Counts are terminated now, and a
+    test checks that the reproduced pair of commands gets different keys.
+  * **Exit status 127 skipped a check whatever program was missing,** so
+    a check script that called a missing helper was skipped (older
+    rule). A shell message naming another program is now a failure.
+  * Linked worktrees' shared `objects`, `refs` and `logs` are writable
+    roots only when they are real directories: a link put in their place
+    from the main checkout would otherwise make its target writable.
+  * The hook's degraded paths wrote hook.log and the alert file before
+    printing the answer; they now write after it.
+* A third reviewer pass found, and these were fixed:
+  * **A worktree's own git dir could still be redirected.** It was read
+    from the worktree's `.git` file and resolved through links, so a
+    sandboxed command in the main checkout could replace
+    `.git/worktrees/<name>` with a link to the home directory (or rewrite
+    its `commondir`), and the worktree's next command got that as a
+    writable root (reproduced). The git dir is now accepted only when it
+    is a real directory (no link at its last component) in a directory
+    named `worktrees` and its own `gitdir` file points back at the
+    worktree; the common dir only when it is the git dir's grandparent
+    and a real git dir (`HEAD`, `objects`); the shared directories only
+    when they are real directories there; and every git root's `hooks`
+    and `config` are read-only. A fifth reviewer pass showed why the
+    back-pointer alone was not enough: the main checkout can write its own
+    `.git`, so it could forge a `gitdir` file there and link
+    `.git/worktrees/<name>` to `..`, and the worktree's next command could
+    write the main `.git/hooks` (confirmed under Seatbelt; now refused).
+    That pass also found that a worktree of a bare repository could not
+    commit from the sandbox (no `logs` yet); the directory is now made
+    first. A first version anchored everything
+    at the workspace's `.git` instead; a fourth reviewer pass showed that
+    it gave no roots for workspaces that are themselves linked
+    worktrees, use `--separate-git-dir`, or are spelled in another letter
+    case, and that with no roots the worktree's `.git` file lost its
+    read-only protection (a sandboxed command could point it at a config
+    whose `core.fsmonitor` the user's next git command runs). The `.git`
+    file is now read-only for every worktree command, and all of those
+    layouts, relative paths included, were checked with real `git
+    worktree add`. Still open: the checks run when the spec is made, and
+    bubblewrap and Landlock follow links when the command starts, so a
+    main-checkout command racing a worktree command could swap a link in
+    between (the same window as for the other writable roots).
+  * Exit status 127 with no shell message, or with BusyBox's wording
+    for another program, still skipped a check. A check is now skipped
+    only when the shell names the check's own program as not found
+    (bash and zsh's "No such file or directory" for a path-qualified
+    program included, with exit 127).
+  * The tests that follow `Probe()` would pass with a broken Linux or
+    macOS probe, by taking their "unavailable" branches. CI now requires
+    the sandbox there (`AGYX_REQUIRE_SANDBOX=1`, `TestProbeRequired`),
+    prints what the probe finds on each runner, and installs bubblewrap
+    on Ubuntu, so the Linux go job runs the bubblewrap sandbox.
+  * The hook's fail-open path read a sandbox capabilities file from any
+    build, so after an upgrade an older daemon's result could make it
+    wrap a command for a sandbox this build refuses. The file now names
+    the build that wrote it (development builds without version stamps
+    share one name).
+  * Smaller: `file:////./C:/x` (device namespace after an empty host)
+    was not read as `C:/x`; doctor said `dev` runs commands unsandboxed
+    (it asks first) and gave a Windows hint that cannot work; a panic in
+    the hook would have dropped the log lines queued before it.
+* The race detector on Windows (the run after the fail-closed change was
+  the first to reach it) found two bugs: closing a process group's job
+  handle raced with terminating it (the handle could already name another
+  object), and reading the token's integrity level used SID accessors
+  that return pointers into Go memory from a syscall, which `checkptr`
+  rejects. The handles are now guarded, and the level is read from the
+  SID's string form.
+* The next run (the first to reach the performance step on Windows) found
+  three more bugs and one runner-bound issue:
+  * **Inline card overshoot:** when a tool result overflowed the
+    collapsed card, `ui/inline/App.tsx` rendered unclamped until
+    `ResizeObserver` flipped `overflows`, letting `autoSize` report the
+    unclamped height (354 px) before shrinking back to 150 px. The
+    collapsed body is now always capped at `COLLAPSED_PX - PADDING_PX`
+    and re-measured synchronously in `useLayoutEffect` when the result
+    arrives (`inline.spec.ts` asserts no collapsed `size` event exceeds
+    150 px).
+  * **Double turn-checkpoint wait on writes:** `onPreToolUse` waited up
+    to `preToolCheckpointWait` (90 ms) inside `capturePreWrite` and then
+    waited a second time in `onPreToolUse` (up to 180 ms, exceeding the
+    150 ms `PreToolUse` budget). It now waits at most once
+    (`TestPreToolUseWriteWaitsForTurnCheckpointAtMostOnce`).
+  * **Windows hook and pre-write capture overhead:** `currentUser` on
+    Windows called `os/user.Current` (LSA RPCs) on every hook process and
+    every config-cache revalidation; `hook.Run` resolved `WorkspaceRoot`
+    and ran `MkdirAll` on the happy path; and `CaptureFiles` wrote a new
+    capture journal file and called `os.Chtimes` on every pre-write even
+    when the blob was already in the latest checkpoint's git tree.
+    Windows now reads the process token's SID directly (cached per
+    process), `hook.Run` uses a planned layout and resolves the workspace
+    lazily on failure, `freshenOrMissing` skips `Chtimes` within 1 min,
+    and `Shadow` caches the latest checkpoint's metadata and tree blob
+    OIDs (`CaptureFilesForCheckpoint`,
+    `TestCaptureFilesForCheckpointSkipsJournalForTreeBlobs`).
+  * `test/perf`'s `daemonLatencies` now skips the same `warm = 10`
+    `PreToolUse` calls excluded from the end-to-end slice, and the shared
+    macOS runner's `AGYX_PERF_P99_MS` guard was raised from 45 ms to
+    75 ms (bare `agy-x version` p99 reached 70 ms and `PostToolUse`
+    53 ms on loaded macOS runners; daemon-side p99 < 15 ms, p50 overhead
+    < 5 ms and RSS < 80 MiB stay unchanged).
+* A sixth reviewer pass (over `12ba1e2` and the run-6 fixes) found, and
+  these were fixed:
+  * **Unix fallback socket directory check:** switching `hook.Run` to
+    `client.NewPlanned()` skipped `ensurePrivateDir` on `/tmp` fallback
+    socket directories when dialing an existing socket; `VerifyEndpointDir`
+    now checks any existing fallback directory before dialing.
+  * **Cross-process and concurrent-prune safety of the shadow tree cache:**
+    `Prune` now clears the in-memory cache and rotates an on-disk
+    `prune-gen` marker *before* `anchorCaptures`, `treeCache` validates
+    against `prune-gen` on lookup, `listTreeBlobs` streams `git ls-tree`
+    to bound memory, and `onPreToolUse` re-captures via `CaptureFiles` if
+    the checkpoint or `prune-gen` changed before attaching.
+  * **Quality gate POSIX shell regexes:** `notFoundBashRE`, `notFoundZshRE`
+    and `notFoundDashRE` now require exit code 127 so a failing check
+    printing `sh: <prog>: not found` with exit 1 cannot be misclassified as
+    skipped.
+  * Smaller: `SpecFor` no longer calls `worktreeGitRoots` (or creates
+    `common/logs` on a bare repo) for `readonly` profiles; `fileuri.Path`
+    leaves non-drive `file:////./...` POSIX paths intact.
+* Run 7 passed 6 of 7 jobs (including `ui (macos-latest)` and `go
+  (macos-latest)` Performance), isolating the last Windows performance
+  bottleneck to `replace_file_content` (`20.65 ms` p50 / `27.20 ms` p99 on
+  the daemon side): `pathCtx.resolveFull` bypassed `rcache` on Windows, so
+  `denyCands()` ran ~65 unmemoized `filepath.EvalSymlinks` + `walkResolve`
+  walks (~650+ syscalls) per write check; `protectedDirs()` also called
+  `paths.PluginRoot()` (`os.Executable` + `EvalSymlinks`) and `onPreToolUse`
+  revalidated config twice (once directly and once via `profiles.resolve`).
+  `pathCtx.resolvePrefix` now memoizes prefixes on Windows too via a
+  single-call `GetFinalPathNameByHandleW` lookup for uncached existing
+  trees (warming every canonical prefix at once) plus a
+  `GetFileAttributesEx` fast-negative + `FindFirstFile` component walk
+  (`lstatComponent`, handling 8.3 short names including above `MAX_PATH`
+  via `\\?\`, NTFS case, symlinks, directory junctions, trailing
+  dots/spaces, Alternate Data Streams, dot/space-only components and DOS
+  wildcards), `paths.PluginRoot` caches its executable fallback,
+  `profiles.resolveWith` reuses the loaded config, `config.fresh`
+  deduplicates `os.Stat` within each check, and `ipc.newCodec` uses 8 KiB
+  buffers instead of 64 KiB per connection.
+* Inline view timing: on the runners, the host's handshake (Chromium
+  `postMessage` delivery) is 23–30 ms of the 25–31 ms to the first size
+  (stretching to ~195 ms on capacity-constrained macOS VMs); the view's own
+  share is 0.4–2 ms. Locally the handshake is 14–21 ms of 15–22. The test
+  now checks the view's own share (≤ 10 ms) everywhere, a 500 ms sanity
+  ceiling without `AGYX_UI_TIMING=1`, and the 20 ms total with
+  `AGYX_UI_TIMING=1`. Similarly, `TestHungDaemonCannotStretchPreToolUse`
+  enforces p50 ≤ 145 ms, p90 ≤ 150 ms + excess (9 of 10 calls), and the
+  per-call ceiling (`150 ms + 3×slack`) so a single macOS hypervisor pause
+  does not flake when the hook median is ~137 ms.
+* Linux runtime, also checked locally before each push, in a
+  `golang:1.26-bookworm` container (arm64) with bubblewrap 0.8.0, as a
+  non-root user, with the repo mounted read-only and the network off: vet,
+  `go test ./...`, the codeintel release tags, the race detector (the
+  no-new-privs test 30 of 30 runs), contract and security, chaos with
+  `AGYX_CHAOS_TIMING=1` (p50 134 ms), stress, and perf (p99 7.5 ms).

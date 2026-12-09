@@ -85,12 +85,34 @@ type Runner struct {
 
 	start time.Time // when hook.Main began, just after the runtime's start
 	until time.Time // the end of this event's budget, less the output margin
+	// probeWait is how long the local policy waited for the sandbox probe.
+	probeWait time.Duration
+	// afterReply, when set, collects the log and alert writes so Main does
+	// them after printing the answer: a slow disk or a file scanner then
+	// delays the process's exit, not the reply.
+	afterReply *[]func()
+}
+
+// later runs w after the reply when Main deferred writes, else now.
+func (r *Runner) later(w func()) {
+	if r.afterReply != nil {
+		*r.afterReply = append(*r.afterReply, w)
+		return
+	}
+	w()
 }
 
 // Main is the CLI entry point; it always returns 0.
 func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	start := time.Now()
-	r := &Runner{Now: time.Now}
+	var writes []func()
+	// Deferred, so a panic in Run still leaves what was logged before it.
+	defer func() {
+		for _, w := range writes {
+			w()
+		}
+	}()
+	r := &Runner{Now: time.Now, afterReply: &writes}
 	out := r.Run(start, args, stdin)
 	if len(out) == 0 {
 		out = []byte("{}")
@@ -128,13 +150,18 @@ func (r *Runner) Run(start time.Time, args []string, stdin io.Reader) []byte {
 	if in.HookEventName == "" {
 		in.HookEventName = string(ev)
 	}
-	ws, _ := paths.WorkspaceRoot(in.WorkspacePaths, in.Cwd)
+	// Resolve workspace root lazily: the daemon resolves it on the happy
+	// path, so calling EvalSymlinks here would duplicate work on every hook.
+	ws := func() string {
+		w, _ := paths.WorkspaceRoot(in.WorkspacePaths, in.Cwd)
+		return w
+	}
 
 	if r.Client == nil {
-		c, err := client.New()
+		c, err := client.NewPlanned()
 		if err != nil {
 			r.logf(string(ev), "resolve data dir: %v", err)
-			return r.failure(ev, &in, ws, err)
+			return r.failure(ev, &in, ws(), err)
 		}
 		r.Client = c
 	}
@@ -160,14 +187,14 @@ func (r *Runner) Run(start time.Time, args []string, stdin io.Reader) []byte {
 	req := protocol.HookRequest{Event: ev, Input: in, SentAt: start.UnixNano()}
 	if err := r.Client.Call(ctx, ev.Method(), req, &resp); err != nil {
 		r.logf(string(ev), "daemon call failed after %v: %v", r.Now().Sub(start).Round(time.Microsecond), err)
-		return r.failure(ev, &in, ws, err)
+		return r.failure(ev, &in, ws(), err)
 	}
 	for _, w := range resp.Warnings {
 		r.logf(string(ev), "daemon warning: %s", w)
 	}
 	out := bytes.TrimSpace(resp.Output)
 	if len(out) == 0 || !json.Valid(out) {
-		return r.failure(ev, &in, ws, errors.New("daemon returned invalid output"))
+		return r.failure(ev, &in, ws(), errors.New("daemon returned invalid output"))
 	}
 	return out
 }
@@ -191,8 +218,10 @@ func (r *Runner) failure(ev protocol.Event, in *protocol.HookInput, ws string, c
 	if ev != protocol.EventPreToolUse {
 		return []byte("{}")
 	}
+	from := r.inProcess()
 	cfg := loadConfig(ws)
 	profile := resolveProfile(r.Client, ws, cfg)
+	configured := r.inProcess()
 	_, prof := cfg.ActiveProfile(profile)
 	if in == nil || in.ToolCall == nil {
 		if prof.FailMode == config.FailOpen {
@@ -210,10 +239,13 @@ func (r *Runner) failure(ev protocol.Event, in *protocol.HookInput, ws string, c
 	}
 	local := r.LocalPolicy
 	if local == nil {
-		local = evaluateLocally
+		local = r.evaluateLocally
 	}
 	out := local(in, ws, profile, cfg, r.until)
-	r.logf(string(ev), "fail-open local policy decision %q for %s (%v in process)", out.Decision, in.ToolCall.Name, r.inProcess())
+	// The phases tell a slow step from a late one on a loaded machine.
+	decided := r.inProcess()
+	r.logf(string(ev), "fail-open local policy decision %q for %s (%v in process); fallback from %v: config %v, local policy %v (sandbox probe wait %v)",
+		out.Decision, in.ToolCall.Name, decided, from, configured-from, decided-configured, r.probeWait.Round(time.Microsecond))
 	return mustJSON(out)
 }
 
@@ -228,7 +260,7 @@ func (r *Runner) inProcess() time.Duration {
 }
 
 // evaluateLocally runs the same policy engine in-process.
-func evaluateLocally(in *protocol.HookInput, ws, profile string, cfg *config.Config, until time.Time) protocol.PreToolUseOutput {
+func (r *Runner) evaluateLocally(in *protocol.HookInput, ws, profile string, cfg *config.Config, until time.Time) protocol.PreToolUseOutput {
 	eng, err := policy.New(cfg)
 	if err != nil {
 		return protocol.PreToolUseOutput{Decision: protocol.DecisionAsk, Reason: "agy-x policy unavailable (" + err.Error() + "); please review this call."}
@@ -241,7 +273,9 @@ func evaluateLocally(in *protocol.HookInput, ws, profile string, cfg *config.Con
 	if cwd == "" {
 		cwd = ws
 	}
+	waitFrom := time.Now()
 	caps := cachedCaps(until)
+	r.probeWait = time.Since(waitFrom)
 	_, prof := cfg.ActiveProfile(profile)
 	fits, unfit := caps.Fits(prof)
 	res := eng.Evaluate(policy.Request{Tool: tc.Name, Args: tc.Args, Workspace: ws, Cwd: cwd, Profile: profile,
@@ -318,10 +352,9 @@ var probeSandbox = sandbox.Probe
 // as unavailable, so the local policy asks rather than allows. A zero until
 // waits for the probe.
 func cachedCaps(until time.Time) sandbox.Capabilities {
-	if l, err := paths.Resolve(); err == nil {
+	if l, err := paths.Planned(); err == nil {
 		if b, err := os.ReadFile(l.State + string(os.PathSeparator) + "sandbox-caps.json"); err == nil {
-			var c sandbox.Capabilities
-			if json.Unmarshal(b, &c) == nil && c.Platform == runtime.GOOS {
+			if c, ok := sandbox.DecodeCache(b); ok {
 				return c
 			}
 		}
@@ -352,15 +385,20 @@ func (r *Runner) alert(msg string) {
 	if r.Client == nil || r.Client.Layout == nil {
 		return
 	}
-	_ = state.AppendAlert(r.Client.Layout.State, state.Alert{Source: "hook", Message: msg})
+	dir := r.Client.Layout.State
+	r.later(func() {
+		_ = os.MkdirAll(dir, 0o700)
+		_ = state.AppendAlert(dir, state.Alert{Source: "hook", Message: msg})
+	})
 }
 
-// logf appends one line to <logs>/hook.log (only on degraded paths).
+// logf appends one line to <logs>/hook.log (only on degraded paths), after
+// the reply when Main deferred writes.
 func (r *Runner) logf(event, format string, args ...any) {
 	var dir string
 	if r.Client != nil && r.Client.Layout != nil {
 		dir = r.Client.Layout.Logs
-	} else if l, err := paths.Resolve(); err == nil {
+	} else if l, err := paths.Planned(); err == nil {
 		dir = l.Logs
 	}
 	if dir == "" {
@@ -370,15 +408,20 @@ func (r *Runner) logf(event, format string, args ...any) {
 		"time": time.Now().Format(time.RFC3339Nano), "level": "WARN", "pid": os.Getpid(), "event": event,
 		"msg": fmt.Sprintf(format, args...),
 	})
-	f, err := os.OpenFile(dir+string(os.PathSeparator)+"hook.log", os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
-	if err != nil {
-		return
-	}
-	defer f.Close()
-	if fi, err := f.Stat(); err == nil && fi.Size() > 4<<20 {
-		_ = f.Truncate(0)
-	}
-	_, _ = f.Write(append(line, '\n'))
+	r.later(func() {
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			return
+		}
+		f, err := os.OpenFile(dir+string(os.PathSeparator)+"hook.log", os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+		if err != nil {
+			return
+		}
+		defer f.Close()
+		if fi, err := f.Stat(); err == nil && fi.Size() > 4<<20 {
+			_ = f.Truncate(0)
+		}
+		_, _ = f.Write(append(line, '\n'))
+	})
 }
 
 func mustJSON(v any) []byte {

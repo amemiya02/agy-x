@@ -59,11 +59,13 @@ func killGroup(pgid int) error {
 	return err
 }
 
-func detach(cmd *exec.Cmd) {
+func startDetached(newCmd func() *exec.Cmd) (*exec.Cmd, error) {
+	cmd := newCmd()
 	if cmd.SysProcAttr == nil {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
 	}
 	cmd.SysProcAttr.Setsid = true
+	return cmd, cmd.Start()
 }
 
 // alive reports a process that exists and has not exited: a zombie (exited,

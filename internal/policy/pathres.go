@@ -11,23 +11,31 @@ import (
 
 const maxSymlinkHops = 40
 
+type componentKind int
+
+const (
+	compMissing componentKind = iota
+	compRegular               // existing non-link file or directory
+	compLink                  // symlink (or NTFS junction/mount point on Windows)
+)
+
 // resolvePath returns the canonical form of an absolute path the way the
 // kernel would see it: every existing component is resolved through
-// symlinks (including dangling ones and ".." after a symlink); the
-// non-existing remainder is appended lexically. ok is false when the path
-// cannot be resolved (symlink loops, unreadable links).
+// symlinks (including dangling ones, Windows junctions, 8.3 short names, and
+// ".." after a symlink); the non-existing remainder is appended lexically.
+// ok is false when the path cannot be resolved (symlink loops, unreadable
+// links).
 func resolvePath(p string) (string, bool) {
 	if !filepath.IsAbs(p) {
 		return "", false
 	}
-	if runtime.GOOS == "windows" {
-		// EvalSymlinks also canonicalises junctions and short names there.
-		if r, err := filepath.EvalSymlinks(p); err == nil {
-			return r, true
-		}
+	rawVol := filepath.VolumeName(p)
+	vol := normVolumeName(rawVol)
+	comps := splitOSComps(p[len(rawVol):])
+	if r, ok, handled := resolveExistingFast(vol, comps, false); handled {
+		return r, ok
 	}
-	vol := filepath.VolumeName(p)
-	return walkResolve(vol+string(filepath.Separator), splitOSComps(p[len(vol):]))
+	return walkResolve(vol+string(filepath.Separator), comps)
 }
 
 // walkResolve walks comps starting at the canonical directory resolved,
@@ -58,34 +66,43 @@ func walkResolveX(resolved string, missing int, comps []string) (string, bool, i
 			}
 			continue
 		}
-		next := filepath.Join(resolved, c)
+		norm, valid := normalizeComponent(resolved, c, i == len(comps)-1)
+		if !valid {
+			return "", false, 0
+		}
 		if missing > 0 {
-			resolved = next
+			resolved = filepath.Join(resolved, norm)
 			missing++
 			continue
 		}
-		fi, err := os.Lstat(next)
-		if err != nil {
-			resolved = next
+		canon, kind := lstatComponent(resolved, norm)
+		switch kind {
+		case compMissing:
+			resolved = filepath.Join(resolved, norm)
 			missing = 1
 			continue
-		}
-		if fi.Mode()&os.ModeSymlink == 0 {
-			resolved = next
+		case compRegular:
+			resolved = filepath.Join(resolved, canon)
 			continue
 		}
+		next := filepath.Join(resolved, canon)
 		hops++
 		if hops > maxSymlinkHops {
 			return "", false, 0
 		}
 		target, err := os.Readlink(next)
-		if err != nil {
+		if err != nil || target == "" {
 			return "", false, 0
 		}
-		rest := append(splitOSComps(target[len(filepath.VolumeName(target)):]), comps[i+1:]...)
-		if filepath.IsAbs(target) {
-			tv := filepath.VolumeName(target)
-			resolved = tv + string(filepath.Separator)
+		tv := filepath.VolumeName(target)
+		rest := append(splitOSComps(target[len(tv):]), comps[i+1:]...)
+		switch {
+		case filepath.IsAbs(target):
+			resolved = normVolumeName(tv) + string(filepath.Separator)
+		case driveRooted(target):
+			resolved = normVolumeName(filepath.VolumeName(resolved)) + string(filepath.Separator)
+		case tv != "":
+			return "", false, 0
 		}
 		comps = rest
 		i = -1
@@ -138,23 +155,24 @@ type resolved struct {
 	missing int
 }
 
-// resolve is resolvePath memoised within the evaluation. On Unix every
-// directory prefix, in both the spelling it was reached by and its
-// canonical form, is resolved once, so a further path below an
-// already-seen directory costs at most one lstat per new component and
-// none below a directory known to be missing.
+// resolve is resolvePath memoised within the evaluation. Every directory
+// prefix, in both the spelling it was reached by and its canonical form, is
+// resolved once, so a further path below an already-seen directory costs at
+// most one OS lookup per new component and none below a directory known to
+// be missing.
 func (pc *pathCtx) resolve(p string) (string, bool) {
 	r := pc.resolveFull(p)
 	return r.p, r.ok
 }
 
 func (pc *pathCtx) resolveFull(p string) resolved {
-	if pc == nil || runtime.GOOS == "windows" || !filepath.IsAbs(p) {
+	if pc == nil || !filepath.IsAbs(p) {
 		r, ok := resolvePath(p)
 		return resolved{p: r, ok: ok}
 	}
-	vol := filepath.VolumeName(p)
-	comps := splitOSComps(p[len(vol):])
+	rawVol := filepath.VolumeName(p)
+	vol := normVolumeName(rawVol)
+	comps := splitOSComps(p[len(rawVol):])
 	// The longest prefix of plain names is resolved through the memo; a
 	// raw tail with "." or ".." is then walked in order (".." after a
 	// symlink is not lexical).
@@ -162,68 +180,165 @@ func (pc *pathCtx) resolveFull(p string) resolved {
 	for k < len(comps) && k < maxMemoDepth && comps[k] != "." && comps[k] != ".." {
 		k++
 	}
-	pr := pc.resolvePrefix(vol, comps[:k])
-	if !pr.ok || k == len(comps) {
+	hasTail := k < len(comps)
+	pr := pc.resolvePrefixTop(vol, comps[:k], hasTail)
+	if !pr.ok || !hasTail {
 		return pr
 	}
 	r, ok, missing := walkResolveX(pr.p, pr.missing, comps[k:])
 	return resolved{p: r, ok: ok, missing: missing}
 }
 
+// resolvePrefixTop resolves comps[:k] via a single-call kernel lookup on
+// Windows when its parent is not yet cached (warming rcache with every
+// canonical prefix of the result), falling back to the recursive prefix walk.
+func (pc *pathCtx) resolvePrefixTop(vol string, comps []string, hasTail bool) resolved {
+	if len(comps) > 1 && runtime.GOOS == "windows" {
+		root := vol + string(filepath.Separator)
+		key := root + strings.Join(comps, string(filepath.Separator))
+		last := comps[len(comps)-1]
+		hasColon := strings.IndexByte(last, ':') >= 0
+		if hasTail && hasColon {
+			return resolved{}
+		}
+		if !hasColon {
+			if r, hit := pc.rcache[key]; hit {
+				return r
+			}
+		}
+		parentKey := root + strings.Join(comps[:len(comps)-1], string(filepath.Separator))
+		if _, parentHit := pc.rcache[parentKey]; !parentHit {
+			if canon, ok, handled := resolveExistingFast(vol, comps, hasTail); handled {
+				if !ok {
+					return resolved{}
+				}
+				if pc.rcache == nil {
+					pc.rcache = make(map[string]resolved, 32)
+				}
+				pc.cacheCanonicalPrefixes(canon)
+				r := resolved{p: canon, ok: true}
+				if !hasColon {
+					pc.rcache[key] = r
+				}
+				return r
+			}
+		}
+	}
+	return pc.resolvePrefix(vol, comps, hasTail)
+}
+
+// cacheCanonicalPrefixes records every existing canonical prefix of canon
+// (returned by GetFinalPathNameByHandleW with symlinks, junctions, short names
+// and casing already resolved) so later resolutions under the same tree hit
+// rcache with zero syscalls.
+func (pc *pathCtx) cacheCanonicalPrefixes(canon string) {
+	vol := filepath.VolumeName(canon)
+	comps := splitOSComps(canon[len(vol):])
+	if len(comps) == 0 {
+		return
+	}
+	cur := vol
+	for _, c := range comps {
+		cur += string(filepath.Separator) + c
+		if _, hit := pc.rcache[cur]; !hit {
+			pc.rcache[cur] = resolved{p: cur, ok: true}
+		}
+	}
+}
+
 const maxMemoDepth = 128
 
 // resolvePrefix resolves vol + "/" + join(comps), where comps holds plain
-// names only, memoising every prefix. Symlink targets are resolved through
-// the memo as well; a link whose resolution needs itself (a loop) or a
-// chain deeper than maxSymlinkHops is unresolvable, as for the kernel.
-func (pc *pathCtx) resolvePrefix(vol string, comps []string) resolved {
+// names only, memoising every prefix. hasTail reports whether further
+// components follow comps (so the last element of comps is not final).
+// Symlink targets are resolved through the memo as well; a link whose
+// resolution needs itself (a loop) or a chain deeper than maxSymlinkHops is
+// unresolvable, as for the kernel.
+func (pc *pathCtx) resolvePrefix(vol string, comps []string, hasTail bool) resolved {
 	root := vol + string(filepath.Separator)
 	if len(comps) == 0 {
 		return resolved{p: root, ok: true}
 	}
+	name := comps[len(comps)-1]
+	isFinal := !hasTail
+	hasColon := runtime.GOOS == "windows" && strings.IndexByte(name, ':') >= 0
+	// On Windows, reject non-final ADS components before consulting rcache so
+	// a cached final "foo:stream" cannot satisfy "foo:stream\child".
+	if hasColon && !isFinal {
+		return resolved{}
+	}
 	key := root + strings.Join(comps, string(filepath.Separator))
-	if r, hit := pc.rcache[key]; hit {
-		return r
+	if !hasColon {
+		if r, hit := pc.rcache[key]; hit {
+			return r
+		}
 	}
 	if pc.rcache == nil {
 		pc.rcache = make(map[string]resolved, 32)
 	}
-	parent := pc.resolvePrefix(vol, comps[:len(comps)-1])
-	name := comps[len(comps)-1]
+	parent := pc.resolvePrefix(vol, comps[:len(comps)-1], true)
 	var r resolved
-	switch {
-	case !parent.ok:
-	case parent.missing > 0:
-		r = resolved{p: filepath.Join(parent.p, name), ok: true, missing: parent.missing + 1}
-	default:
-		next := filepath.Join(parent.p, name)
-		if c, hit := pc.rcache[next]; hit && next != key {
-			r = c
-			break
-		}
-		fi, err := os.Lstat(next)
+	if parent.ok {
+		norm, valid := normalizeComponent(parent.p, name, isFinal)
 		switch {
-		case err != nil:
-			r = resolved{p: next, ok: true, missing: 1}
-		case fi.Mode()&os.ModeSymlink == 0:
-			r = resolved{p: next, ok: true}
+		case !valid:
+		case parent.missing > 0:
+			r = resolved{p: filepath.Join(parent.p, norm), ok: true, missing: parent.missing + 1}
 		default:
-			target, err := os.Readlink(next)
-			if err != nil || target == "" || pc.linkDepth >= maxSymlinkHops {
+			next := filepath.Join(parent.p, norm)
+			if c, hit := pc.rcache[next]; hit && next != key {
+				r = c
 				break
 			}
-			if !filepath.IsAbs(target) {
-				// Keep the raw spelling: ".." in a link target applies
-				// after the link's directory is resolved.
-				target = parent.p + string(filepath.Separator) + target
+			canon, kind := lstatComponent(parent.p, norm)
+			canonNext := filepath.Join(parent.p, canon)
+			switch kind {
+			case compMissing:
+				r = resolved{p: next, ok: true, missing: 1}
+			case compRegular:
+				r = resolved{p: canonNext, ok: true}
+			case compLink:
+				if canonNext != key && canonNext != next {
+					if c, hit := pc.rcache[canonNext]; hit {
+						r = c
+						break
+					}
+				}
+				target, err := os.Readlink(canonNext)
+				if err != nil || target == "" || pc.linkDepth >= maxSymlinkHops {
+					break
+				}
+				if driveRooted(target) {
+					target = normVolumeName(filepath.VolumeName(parent.p)) + target
+				} else if !filepath.IsAbs(target) {
+					if filepath.VolumeName(target) != "" {
+						break
+					}
+					// Keep the raw spelling: ".." in a link target applies
+					// after the link's directory is resolved.
+					target = parent.p + string(filepath.Separator) + target
+				}
+				if !hasColon {
+					pc.rcache[key] = resolved{} // in progress: a loop resolves to !ok
+				}
+				if canonNext != key {
+					pc.rcache[canonNext] = resolved{}
+				}
+				pc.linkDepth++
+				r = pc.resolveFull(target)
+				pc.linkDepth--
+				if canonNext != key {
+					pc.rcache[canonNext] = r
+				}
 			}
-			pc.rcache[key] = resolved{} // in progress: a loop resolves to !ok
-			pc.linkDepth++
-			r = pc.resolveFull(target)
-			pc.linkDepth--
+			if next != key && next != canonNext {
+				pc.rcache[next] = r
+			}
 		}
 	}
-	pc.rcache[key] = r
+	if !hasColon {
+		pc.rcache[key] = r
+	}
 	if r.ok {
 		// Resolution is idempotent: a canonical result resolves to itself.
 		if _, hit := pc.rcache[r.p]; !hit {
@@ -269,9 +384,25 @@ func cleanAbs(base, p string, home string) string {
 		if base == "" {
 			return ""
 		}
-		p = filepath.Join(base, p)
+		p = joinBase(base, p)
 	}
 	return filepath.Clean(p)
+}
+
+// joinBase resolves the relative path p against base. On Windows a path
+// rooted without a drive ("\x", "/x") names that path on base's drive, not
+// a path below base.
+func joinBase(base, p string) string {
+	if driveRooted(p) {
+		return filepath.VolumeName(base) + p
+	}
+	return filepath.Join(base, p)
+}
+
+// driveRooted reports a Windows path that starts at the root of the
+// current drive: rooted, but without a drive letter or UNC volume.
+func driveRooted(p string) bool {
+	return runtime.GOOS == "windows" && p != "" && os.IsPathSeparator(p[0]) && filepath.VolumeName(p) == ""
 }
 
 // canon returns the lexical and resolved absolute forms of p.

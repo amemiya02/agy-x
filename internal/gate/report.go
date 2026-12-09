@@ -16,8 +16,9 @@ var (
 	// "path:12", "path:12:3", or tsc/MSBuild's "path(12,3)".
 	anchorRE = lazyre.New(`(?:^|[\s(\[])((?:[A-Za-z]:)?[\w./\\@+-]*[\w@+-]\.[A-Za-z0-9]+)(?::\d+|\(\d+,\d+\))`)
 	// relAnchorRE matches a line that starts with a relative file:line
-	// anchor; group 1 is an optional "./", group 2 the path after it.
-	relAnchorRE = lazyre.New(`^(\./)?([\w@+-][\w./@+-]*\.[A-Za-z0-9]+):\d+`)
+	// anchor; group 1 is an optional "./" (".\" on Windows), group 2 the
+	// path after it.
+	relAnchorRE = lazyre.New(`^(\.[/\\])?([\w@+-][\w./\\@+-]*\.[A-Za-z0-9]+):\d+`)
 	// goBuildDirRE matches the go command's temporary work directories.
 	goBuildDirRE = lazyre.New(`go-build\d+`)
 )
@@ -181,7 +182,7 @@ func inRoot(file, root string) bool {
 	if filepath.IsAbs(file) {
 		return within(root, canonicalLoose(file))
 	}
-	return !strings.HasPrefix(file, "../")
+	return !strings.HasPrefix(filepath.ToSlash(file), "../")
 }
 
 func reportSummary(res Result) string {

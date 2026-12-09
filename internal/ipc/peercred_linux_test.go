@@ -7,6 +7,9 @@ import (
 	"encoding/json"
 	"os"
 	"os/exec"
+	"runtime"
+	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -85,10 +88,21 @@ func TestIPCChildHelper(t *testing.T) {
 	if ep == "" {
 		t.Skip("helper")
 	}
-	if os.Getenv("AGYX_IPC_CHILD_NNP") != "" {
+	if os.Getenv("AGYX_IPC_CHILD_NNP") == "1" {
+		// no_new_privs belongs to the thread that sets it, and the server
+		// reads the main thread's status. Sandboxes set it and then exec,
+		// which gives every thread of the new image the flag; so does this.
+		runtime.LockOSThread()
 		if err := unix.Prctl(unix.PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0); err != nil {
 			t.Fatal(err)
 		}
+		var env []string
+		for _, kv := range os.Environ() {
+			if !strings.HasPrefix(kv, "AGYX_IPC_CHILD_NNP=") {
+				env = append(env, kv)
+			}
+		}
+		t.Fatal(syscall.Exec(os.Args[0], os.Args, append(env, "AGYX_IPC_CHILD_NNP=set")))
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

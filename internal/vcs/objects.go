@@ -73,40 +73,63 @@ func (s *Shadow) loosePath(oid string) string {
 	return filepath.Join(s.objects, oid[:2], oid[2:])
 }
 
+const freshenMinAge = time.Minute
+
 // freshenOrMissing reports whether the loose object exists, bumping its
-// mtime so a concurrent gc treats it as recent (like git's freshen logic).
+// mtime when it is older than freshenMinAge so a concurrent gc treats it as
+// recent (like git's freshen logic) without burning a write syscall on every
+// back-to-back capture.
 func (s *Shadow) freshenOrMissing(oid string) (bool, error) {
 	p := s.loosePath(oid)
-	if _, err := os.Lstat(p); err != nil {
+	fi, err := os.Lstat(p)
+	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return false, nil
 		}
 		return false, err
 	}
+	minAge := freshenMinAge
+	if s.pruneGrace > 0 && s.pruneGrace/2 < minAge {
+		minAge = s.pruneGrace / 2
+	}
 	now := time.Now()
-	if err := os.Chtimes(p, now, now); err != nil {
-		return false, fmt.Errorf("vcs: freshen object %s: %w", oid, err)
+	if age := now.Sub(fi.ModTime()); age < 0 || age >= minAge {
+		if err := os.Chtimes(p, now, now); err != nil {
+			return false, fmt.Errorf("vcs: freshen object %s: %w", oid, err)
+		}
 	}
 	return true, nil
 }
 
 // writeBlobBytes stores data as a loose blob and returns its OID.
 func (s *Shadow) writeBlobBytes(data []byte) (string, error) {
+	oid, _, err := s.writeBlobBytesForCheckpoint(data, "")
+	return oid, err
+}
+
+// writeBlobBytesForCheckpoint stores data as a loose blob unless its OID is
+// already reachable from checkpointID's tree. needsJournal reports whether the
+// caller must still journal the OID so git gc cannot drop it.
+func (s *Shadow) writeBlobBytesForCheckpoint(data []byte, checkpointID string) (oid string, needsJournal bool, err error) {
 	hdr := blobHeader(int64(len(data)))
 	h := sha1.New()
 	h.Write(hdr)
 	h.Write(data)
-	oid := hex.EncodeToString(h.Sum(nil))
-	if ok, err := s.freshenOrMissing(oid); err != nil || ok {
-		return oid, err
+	oid = hex.EncodeToString(h.Sum(nil))
+	if checkpointID != "" && s.hasTreeOID(checkpointID, oid) {
+		return oid, false, nil
 	}
-	return oid, s.writeLoose(oid, func(w io.Writer) error {
+	if ok, err := s.freshenOrMissing(oid); err != nil || ok {
+		return oid, true, err
+	}
+	err = s.writeLoose(oid, func(w io.Writer) error {
 		if _, err := w.Write(hdr); err != nil {
 			return err
 		}
 		_, err := w.Write(data)
 		return err
 	})
+	return oid, true, err
 }
 
 // writeLoose compresses the object produced by fill into objects/xx/yyyy via
@@ -234,58 +257,64 @@ type fileBlob struct {
 // blobOfPath hashes (write=false) or stores (write=true) the entry at abs.
 // ok=false means the path does not exist or is not a regular file or symlink.
 func (s *Shadow) blobOfPath(abs string, write bool) (fileBlob, bool, error) {
+	fb, ok, _, err := s.blobOfPathForCheckpoint(abs, write, "")
+	return fb, ok, err
+}
+
+func (s *Shadow) blobOfPathForCheckpoint(abs string, write bool, checkpointID string) (fileBlob, bool, bool, error) {
 	for attempt := 0; ; attempt++ {
-		fb, ok, err := s.blobOfPathOnce(abs, write)
+		fb, ok, needsJournal, err := s.blobOfPathOnce(abs, write, checkpointID)
 		if errors.Is(err, errChangedDuringRead) && attempt < 3 {
 			continue
 		}
-		return fb, ok, err
+		return fb, ok, needsJournal, err
 	}
 }
 
-func (s *Shadow) blobOfPathOnce(abs string, write bool) (fileBlob, bool, error) {
+func (s *Shadow) blobOfPathOnce(abs string, write bool, checkpointID string) (fileBlob, bool, bool, error) {
 	fi, err := os.Lstat(abs)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) || isNotDirErr(err) {
-			return fileBlob{}, false, nil
+			return fileBlob{}, false, false, nil
 		}
-		return fileBlob{}, false, err
+		return fileBlob{}, false, false, err
 	}
 	switch {
 	case fi.Mode()&os.ModeSymlink != 0:
 		target, err := os.Readlink(abs)
 		if err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
-				return fileBlob{}, false, nil
+				return fileBlob{}, false, false, nil
 			}
-			return fileBlob{}, false, err
+			return fileBlob{}, false, false, err
 		}
 		if isWindows {
 			target = filepath.ToSlash(target)
 		}
 		data := []byte(target)
 		fb := fileBlob{Mode: ModeSymlink, Size: int64(len(data))}
+		needsJournal := false
 		if write {
-			fb.OID, err = s.writeBlobBytes(data)
+			fb.OID, needsJournal, err = s.writeBlobBytesForCheckpoint(data, checkpointID)
 		} else {
 			fb.OID = hashBytes(sha1.New(), data)
 		}
-		return fb, true, err
+		return fb, true, needsJournal, err
 	case fi.Mode().IsRegular():
 		f, err := os.Open(abs)
 		if err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
-				return fileBlob{}, false, nil
+				return fileBlob{}, false, false, nil
 			}
-			return fileBlob{}, false, err
+			return fileBlob{}, false, false, err
 		}
 		defer f.Close()
 		st, err := f.Stat()
 		if err != nil {
-			return fileBlob{}, false, err
+			return fileBlob{}, false, false, err
 		}
 		if !os.SameFile(fi, st) || !st.Mode().IsRegular() {
-			return fileBlob{}, false, errChangedDuringRead // swapped between lstat and open
+			return fileBlob{}, false, false, errChangedDuringRead // swapped between lstat and open
 		}
 		fb := fileBlob{Mode: ModeFile}
 		if !isWindows && st.Mode()&0o111 != 0 {
@@ -296,26 +325,27 @@ func (s *Shadow) blobOfPathOnce(abs string, write bool) (fileBlob, bool, error) 
 			defer bufPool.Put(buf)
 			buf.Reset()
 			if _, err := buf.ReadFrom(f); err != nil {
-				return fileBlob{}, false, err
+				return fileBlob{}, false, false, err
 			}
 			data := buf.Bytes()
 			fb.Size = int64(len(data))
+			needsJournal := false
 			if write {
-				fb.OID, err = s.writeBlobBytes(data)
+				fb.OID, needsJournal, err = s.writeBlobBytesForCheckpoint(data, checkpointID)
 			} else {
 				fb.OID = hashBytes(sha1.New(), data)
 			}
-			return fb, true, err
+			return fb, true, needsJournal, err
 		}
 		fb.Size = st.Size()
 		if write {
 			fb.OID, err = s.writeBlobStream(f, st.Size())
-		} else {
-			fb.OID, err = hashBlobStream(f, st.Size())
+			return fb, true, true, err
 		}
-		return fb, true, err
+		fb.OID, err = hashBlobStream(f, st.Size())
+		return fb, true, false, err
 	default:
-		return fileBlob{}, false, nil
+		return fileBlob{}, false, false, nil
 	}
 }
 
@@ -344,36 +374,48 @@ func (b *captureBudget) take(size int64) error {
 // When the capture limits are exceeded the blobs captured so far are
 // returned together with an error wrapping ErrCaptureLimit.
 func (s *Shadow) CaptureFiles(paths []string, reason string) ([]PathBlob, error) {
+	out, _, err := s.CaptureFilesForCheckpoint(paths, reason, "")
+	return out, err
+}
+
+// CaptureFilesForCheckpoint is CaptureFiles with an optional hint naming the
+// checkpoint the caller will attach the blobs to. Blobs already reachable from
+// checkpointID's git tree skip loose-object writes and capture journaling;
+// skippedJournal reports whether any returned blob relied on checkpointID
+// (callers that end up attaching to a different checkpoint, or observe a
+// PruneGen change before attaching, must re-run CaptureFiles so the bytes are
+// written and journaled).
+func (s *Shadow) CaptureFilesForCheckpoint(paths []string, reason, checkpointID string) ([]PathBlob, bool, error) {
 	if !validReason(reason) {
-		return nil, fmt.Errorf("vcs: invalid capture reason %q", reason)
+		return nil, false, fmt.Errorf("vcs: invalid capture reason %q", reason)
 	}
 	rels := make([]string, 0, len(paths))
 	for _, p := range paths {
 		rel, err := s.relInput(p)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		rels = append(rels, rel)
 	}
 	budget := &captureBudget{files: s.maxCaptureFiles, bytes: s.maxCaptureBytes}
 	seen := map[string]bool{}
-	var out []PathBlob
+	var out, toJournal []PathBlob
 	var capErr error
 	for _, rel := range rels {
-		if err := s.captureTree(rel, reason, budget, seen, &out); err != nil {
+		if err := s.captureTree(rel, reason, checkpointID, budget, seen, &out, &toJournal); err != nil {
 			capErr = err
 			break
 		}
 	}
-	if len(out) > 0 {
-		if err := s.journalCaptures(out); err != nil {
-			return out, err
+	if len(toJournal) > 0 {
+		if err := s.journalCaptures(toJournal); err != nil {
+			return out, len(toJournal) < len(out), err
 		}
 	}
-	return out, capErr
+	return out, len(toJournal) < len(out), capErr
 }
 
-func (s *Shadow) captureTree(rel, reason string, budget *captureBudget, seen map[string]bool, out *[]PathBlob) error {
+func (s *Shadow) captureTree(rel, reason, checkpointID string, budget *captureBudget, seen map[string]bool, out, toJournal *[]PathBlob) error {
 	abs := s.absPath(rel)
 	fi, err := os.Lstat(abs)
 	if err != nil {
@@ -383,7 +425,7 @@ func (s *Shadow) captureTree(rel, reason string, budget *captureBudget, seen map
 		return fmt.Errorf("vcs: capture %s: %w", rel, err)
 	}
 	if !fi.IsDir() {
-		return s.captureOne(rel, reason, fi.Size(), budget, seen, out)
+		return s.captureOne(rel, reason, checkpointID, fi.Size(), budget, seen, out, toJournal)
 	}
 	return filepath.WalkDir(abs, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -416,11 +458,11 @@ func (s *Shadow) captureTree(rel, reason string, budget *captureBudget, seen map
 		if info, err := d.Info(); err == nil {
 			size = info.Size()
 		}
-		return s.captureOne(r, reason, size, budget, seen, out)
+		return s.captureOne(r, reason, checkpointID, size, budget, seen, out, toJournal)
 	})
 }
 
-func (s *Shadow) captureOne(rel, reason string, size int64, budget *captureBudget, seen map[string]bool, out *[]PathBlob) error {
+func (s *Shadow) captureOne(rel, reason, checkpointID string, size int64, budget *captureBudget, seen map[string]bool, out, toJournal *[]PathBlob) error {
 	if seen[rel] {
 		return nil
 	}
@@ -428,12 +470,16 @@ func (s *Shadow) captureOne(rel, reason string, size int64, budget *captureBudge
 	if err := budget.take(size); err != nil {
 		return fmt.Errorf("%w at %s (max %d files / %d bytes)", err, rel, s.maxCaptureFiles, s.maxCaptureBytes)
 	}
-	fb, ok, err := s.blobOfPath(s.absPath(rel), true)
+	fb, ok, needsJournal, err := s.blobOfPathForCheckpoint(s.absPath(rel), true, checkpointID)
 	if err != nil {
 		return fmt.Errorf("vcs: capture %s: %w", rel, err)
 	}
 	if ok {
-		*out = append(*out, PathBlob{Path: rel, OID: fb.OID, Mode: fb.Mode, Size: fb.Size, Reason: reason})
+		pb := PathBlob{Path: rel, OID: fb.OID, Mode: fb.Mode, Size: fb.Size, Reason: reason}
+		*out = append(*out, pb)
+		if needsJournal {
+			*toJournal = append(*toJournal, pb)
+		}
 	}
 	return nil
 }

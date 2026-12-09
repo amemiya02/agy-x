@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-const testWS = "/work/proj"
+var testWS = absPath("/work/proj")
 
 func byKind(cands []Candidate, kind Kind) []Candidate {
 	var out []Candidate
@@ -94,7 +94,7 @@ func TestExtractErrorFixNegatives(t *testing.T) {
 		},
 		"edit outside workspace": func(b *stepBuilder) {
 			b.run("go test ./...", 1, "--- FAIL: TestX")
-			b.edit("/etc/hosts", "a", "b")
+			b.edit(absPath("/etc/hosts"), "a", "b")
 			b.run("go test ./...", 0, "ok")
 		},
 		"background run has no outcome": func(b *stepBuilder) {

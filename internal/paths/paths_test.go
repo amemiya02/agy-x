@@ -47,6 +47,38 @@ func TestLongDataDirFallsBackToShortSocket(t *testing.T) {
 	}
 }
 
+func TestVerifyEndpointDirRejectsSymlinkedFallback(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("unix only")
+	}
+	base := t.TempDir()
+	target := filepath.Join(base, "real")
+	if err := os.MkdirAll(target, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(base, "link")
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+	l := &Layout{
+		Run:    filepath.Join(base, "run"),
+		Socket: filepath.Join(link, "agy-x.sock"),
+	}
+	if err := l.VerifyEndpointDir(); err == nil {
+		t.Fatal("VerifyEndpointDir accepted a symlinked fallback socket dir")
+	}
+	// Missing fallback dir is fine (Spawn creates it via ResolveIn).
+	l.Socket = filepath.Join(base, "missing", "agy-x.sock")
+	if err := l.VerifyEndpointDir(); err != nil {
+		t.Fatalf("VerifyEndpointDir rejected missing dir: %v", err)
+	}
+	// Short socket inside Run needs no fallback dir check.
+	l.Socket = filepath.Join(l.Run, "agy-x.sock")
+	if err := l.VerifyEndpointDir(); err != nil {
+		t.Fatalf("VerifyEndpointDir rejected short socket: %v", err)
+	}
+}
+
 func TestIsWithin(t *testing.T) {
 	root := filepath.FromSlash("/a/b")
 	cases := map[string]bool{

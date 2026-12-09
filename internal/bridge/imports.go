@@ -71,6 +71,13 @@ func spellings(raw string) []string {
 	return out
 }
 
+// win32Trims reports whether Win32 path normalization would drop a trailing
+// "." or " " from p's last name, so that p names another file.
+func win32Trims(p string) bool {
+	name := p[strings.LastIndexAny(p, `/\`)+1:]
+	return name != "." && name != ".." && strings.TrimRight(name, ". ") != name
+}
+
 // importOnly reports whether every non-blank line of text consists only of
 // import tokens that named existing files (and list or quote markers).
 func importOnly(text string, toks []importToken, masked []string, attempted []bool) bool {
@@ -175,6 +182,10 @@ func (x *expander) resolve(tok importToken, importer string, t trust) (lex, spel
 			}
 			p = filepath.Join(x.d.env.home, filepath.FromSlash(sp[2:]))
 		case uncLike(sp):
+			continue
+		case x.d.windows && win32Trims(sp):
+			// Windows would open "docs/a.md." as docs/a.md: leave it to
+			// the spelling without the punctuation.
 			continue
 		case filepath.IsAbs(filepath.FromSlash(sp)):
 			p = filepath.Clean(filepath.FromSlash(sp))

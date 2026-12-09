@@ -130,6 +130,11 @@ func TestApplyEditsAndWriteFile(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "agy-x.toml")
 	os.WriteFile(p, []byte(sample), 0o600)
+	// Windows keeps only the read-only bit: a writable file reads as 0o666.
+	before, err := os.Stat(p)
+	if err != nil {
+		t.Fatal(err)
+	}
 	st, err := ReadFileState(p)
 	if err != nil {
 		t.Fatal(err)
@@ -156,8 +161,8 @@ func TestApplyEditsAndWriteFile(t *testing.T) {
 	if ids["ask-curl"] != "deny" || ids["brand-new"] != "ask" || ids["no-docker"] != "" {
 		t.Fatalf("rules: %v", ids)
 	}
-	if fi, _ := os.Stat(p); fi.Mode().Perm() != 0o600 {
-		t.Fatal("mode not preserved")
+	if fi, _ := os.Stat(p); fi.Mode().Perm() != before.Mode().Perm() {
+		t.Fatalf("mode not preserved: %v, was %v", fi.Mode().Perm(), before.Mode().Perm())
 	}
 	if !strings.Contains(st2.Content, "# top comment") {
 		t.Fatal("comments lost on write")

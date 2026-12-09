@@ -117,9 +117,14 @@ async function mount(opts: MountOptions): Promise<number> {
     { hostContext: context(opts, tool, n) as never },
   );
   bridge.oncalltool = async (params) => {
-    inFlight++;
-    total++;
-    if (inFlight > peak) peak = inFlight;
+    // Only the current mount's calls count: mount() resets the counters, and
+    // a call of a view torn down abruptly can still finish after that.
+    const counted = n === seq;
+    if (counted) {
+      inFlight++;
+      total++;
+      if (inFlight > peak) peak = inFlight;
+    }
     log(n, "call", { name: params.name, args: params.arguments ?? {} });
     try {
       if (opts.delayMs) await new Promise((r) => setTimeout(r, opts.delayMs));
@@ -130,7 +135,7 @@ async function mount(opts: MountOptions): Promise<number> {
       log(n, "call-done", { name: params.name, args: params.arguments ?? {}, error: String(e) });
       throw e;
     } finally {
-      inFlight--;
+      if (counted && n === seq) inFlight--;
     }
   };
   bridge.onsizechange = ({ width, height }) => {

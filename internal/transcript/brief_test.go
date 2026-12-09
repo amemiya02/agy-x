@@ -75,8 +75,8 @@ func TestCompactBriefFixture(t *testing.T) {
 	}
 
 	files := section(b, "Files")
-	if !strings.Contains(files, "- Modified (2): /work/shop/internal/api/memstore.go, /work/shop/internal/billing/invoice.go") ||
-		!strings.Contains(files, "- Read (1): /work/shop/internal/api/handler.go") {
+	if !strings.Contains(files, "- Modified (2): "+native("/work/shop/internal/api/memstore.go")+", "+native("/work/shop/internal/billing/invoice.go")) ||
+		!strings.Contains(files, "- Read (1): "+native("/work/shop/internal/api/handler.go")) {
 		t.Errorf("files:\n%s", files)
 	}
 
@@ -152,7 +152,7 @@ func TestCompactBriefIntentFocus(t *testing.T) {
 	if !strings.Contains(section(focused, "Recent requests"), "- (turn 3) Request 1: tidy the ratelimiter package.") {
 		t.Fatalf("older matching request missing:\n%s", section(focused, "Recent requests"))
 	}
-	if !strings.Contains(section(focused, "Files"), "- Modified (30): /srv/app/internal/ratelimiter/adapter.go, ") {
+	if !strings.Contains(section(focused, "Files"), "- Modified (30): "+native("/srv/app/internal/ratelimiter/adapter.go")+", ") {
 		t.Fatalf("matching file should rank first:\n%s", section(focused, "Files"))
 	}
 	if !strings.Contains(section(focused, "Files"), ", +15 more") {

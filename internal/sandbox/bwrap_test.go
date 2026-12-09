@@ -1,6 +1,7 @@
 package sandbox
 
 import (
+	"runtime"
 	"strings"
 	"testing"
 
@@ -104,6 +105,53 @@ func TestBwrapArgs(t *testing.T) {
 	}
 }
 
+// On most hosts /var/run is a symlink to /run. bwrap cannot create a mount
+// target through it, so the whole sandbox failed wherever the docker socket
+// existed; targets are mounted at their resolved path, once.
+func TestBwrapMountsResolvedTargets(t *testing.T) {
+	fs := fakeFS{"/ws": true, "/home/link": true, "/var/run/docker.sock": false, "/run/docker.sock": false}
+	resolve := func(p string) string {
+		switch {
+		case strings.HasPrefix(p, "/var/run/"):
+			return "/run/" + strings.TrimPrefix(p, "/var/run/")
+		case p == "/home/link":
+			return "/srv/home"
+		}
+		return p
+	}
+	spec := Spec{Mode: config.SandboxWorkspaceWrite, Workspace: "/ws", WritableRoots: []string{"/ws", "/home/link"}}
+	args := bwrapArgs(spec, bwrapOptions{Hide: []string{"/var/run/docker.sock", "/run/docker.sock"}, Stat: fs.stat, Resolve: resolve}, []string{"true"})
+	joined := strings.Join(args, " ")
+	if strings.Contains(joined, "/var/run") || strings.Count(joined, "--ro-bind /dev/null /run/docker.sock") != 1 {
+		t.Errorf("the docker socket must be hidden once at its resolved path: %s", joined)
+	}
+	if strings.Contains(joined, "/srv/home") || strings.Contains(joined, "/home/link") || indexOfSeq(args, "--bind", "/ws", "/ws") < 0 {
+		t.Errorf("a writable root that now resolves elsewhere must not be bound: %s", joined)
+	}
+}
+
+// A pin swapped for a link must not make the link's target writable, and a
+// path inside a hidden directory is left to that directory's tmpfs.
+func TestBwrapRefusesSwappedPinsAndNestedHides(t *testing.T) {
+	fs := fakeFS{"/ws": true, "/ws/a": true, "/ws/a/b": false, "/home/u/.ssh": true, "/home/u/.ssh/agent.sock": false}
+	resolve := func(p string) string {
+		if p == "/ws/a" {
+			return "/home/u"
+		}
+		return p
+	}
+	spec := Spec{Mode: config.SandboxWorkspaceWrite, Workspace: "/ws", WritableRoots: []string{"/ws"},
+		ReadOnly: []string{"/ws/a/b"}, DenyRead: []string{"/home/u/.ssh", "/home/u/.ssh/agent.sock"}}
+	args := bwrapArgs(spec, bwrapOptions{Pins: []string{"/ws/a"}, Stat: fs.stat, Resolve: resolve}, []string{"true"})
+	joined := strings.Join(args, " ")
+	if strings.Contains(joined, "--bind /home/u") || strings.Contains(joined, "--bind /ws/a ") {
+		t.Errorf("a swapped pin was bound writable: %s", joined)
+	}
+	if indexOfSeq(args, "--tmpfs", "/home/u/.ssh", "--remount-ro") < 0 || strings.Contains(joined, "agent.sock") {
+		t.Errorf("the nested hidden path must be left to its directory's tmpfs: %s", joined)
+	}
+}
+
 func TestLinuxHiddenPaths(t *testing.T) {
 	t.Setenv("TMUX_TMPDIR", "/var/tmux")
 	off := linuxHiddenPaths(1000, false, "", []string{"/data/agy-x/run"})
@@ -131,6 +179,9 @@ func allSupport() landlockSupport {
 }
 
 func TestLandlockPolicyEncoding(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Landlock policies hold Linux paths, and a test root here has a drive")
+	}
 	spec := Spec{Mode: config.SandboxWorkspaceWrite, Network: true, WritableRoots: []string{t.TempDir(), "/definitely/missing"}}
 	p := landlockPolicyFor(spec, "/tmp/ssh-x/agent.1")
 	if len(p.ReadWrite) != 1 || p.ReadWrite[0] != spec.WritableRoots[0] {

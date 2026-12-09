@@ -205,47 +205,65 @@ func launcherBroken(ctx context.Context, spec sandbox.Spec, windowsShell string)
 
 var (
 	// POSIX shells: bash/sh "name: command not found", zsh "command not found:
-	// name", dash "sh: 1: name: not found".
+	// name", dash "sh: 1: name: not found", BusyBox "sh: name: not found" and
+	// "sh: line 1: name: not found".
 	notFoundBashRE = lazyre.New(`(?m)^(?:[^\s:]+: )?(?:line \d+: )?([^\s:]+): command not found\s*$`)
 	notFoundZshRE  = lazyre.New(`(?m)^\S*: command not found: (\S+)\s*$`)
-	notFoundDashRE = lazyre.New(`(?m)^\S+: \d+: ([^\s:]+): not found\s*$`)
+	notFoundDashRE = lazyre.New(`(?m)^\S+: (?:\d+: |line \d+: )?([^\s:]+): not found\s*$`)
+	// A path-qualified program that does not exist (./node_modules/.bin/x):
+	// bash "bash: ./x: No such file or directory", zsh "zsh:1: no such file
+	// or directory: ./x". Counted only with exit status 127, which the
+	// shells give it.
+	noSuchFileBashRE = lazyre.New(`(?m)^(?:[^\s:]+: )?(?:line \d+: )?([^\s:]+): No such file or directory\s*$`)
+	noSuchFileZshRE  = lazyre.New(`(?m)^\S*: no such file or directory: (\S+)\s*$`)
 	// cmd.exe.
 	notFoundCmdRE = lazyre.New(`'([^']+)' is not recognized as an internal or external command`)
-	// PowerShell.
-	notFoundPSRE = lazyre.New(`The term '([^']+)' is not recognized as (?:the )?name of a cmdlet`)
-	// npx --no-install for a package that is not installed.
-	npxMissingRE = lazyre.New(`(?i)npm (?:ERR!|error) could not determine executable to run`)
+	// PowerShell: the message (5.1 "as the name", 7 "as a name", wrapped
+	// anywhere between words) and 5.1's error record, whose category line
+	// names the program too.
+	notFoundPSRE     = lazyre.New(`The\s+term\s+'([^']+)'\s+is\s+not\s+recognized\s+as\s+(?:the\s+|a\s+)?name\s+of\s+a\s+cmdlet`)
+	notFoundPSInfoRE = lazyre.New(`ObjectNotFound:\s+\(([^:()\s]+):String\)\s+\[[^\]]*\],\s+CommandNotFoundException`)
+	// npx --no-install [--offline] for a package that is not installed: no
+	// bin to run, nothing cached to resolve it from, or a cached package it
+	// may not install. npm's own lines start with "npm"; the same words
+	// inside a tool's diagnostic (a string literal tsc quotes) do not count.
+	npxMissingRE = lazyre.New(`(?m)^npm (?:ERR!|error) (?:could not determine executable to run|code ENOTCACHED|npx canceled due to missing packages)`)
 )
 
 // missingTool reports whether a finished command failed because a program
-// was not installed, and which one. Exit status 127 is the POSIX shell's
-// "command not found"; otherwise the shell's own message must name the
-// program the command line starts, so a "not found" printed by the tool or by
-// a test never turns a failure into a skip.
+// was not installed, and which one: the shell's own message must name the
+// program the command line starts, so a "not found" printed by the tool, by
+// a test or by a script the check runs (which exits 127 too) never turns a
+// failure into a skip. Exit status 127 alone proves nothing: checks run
+// through a shell, and every shell names the program it could not find.
 func missingTool(o outcome, cmdline string) (string, bool) {
-	argv0 := commandName(cmdline)
-	text := textutil.StripANSI(o.output)
-	name := ""
-	for _, re := range []*lazyre.Regexp{notFoundBashRE, notFoundZshRE, notFoundDashRE, notFoundCmdRE, notFoundPSRE} {
-		if m := re.FindStringSubmatch(text); m != nil {
-			name = m[1]
-			break
-		}
-	}
-	if o.exitCode == 127 {
-		if name == "" {
-			name = argv0
-		}
-		return name, true
-	}
 	if o.exitCode == 0 {
 		return "", false
 	}
+	argv0 := commandName(cmdline)
+	text := textutil.StripANSI(o.output)
+	name := ""
+	// POSIX shells exit 127 when the command itself is missing; requiring
+	// exit 127 prevents a failing check (exit 1/2/101) that prints a line
+	// shaped like "sh: go: not found" from being treated as skipped.
+	if o.exitCode == 127 {
+		for _, re := range []*lazyre.Regexp{notFoundBashRE, notFoundZshRE, notFoundDashRE, noSuchFileBashRE, noSuchFileZshRE} {
+			if m := re.FindStringSubmatch(text); m != nil {
+				name = m[1]
+				break
+			}
+		}
+	}
+	if name == "" {
+		for _, re := range []*lazyre.Regexp{notFoundCmdRE, notFoundPSRE, notFoundPSInfoRE} {
+			if m := re.FindStringSubmatch(text); m != nil {
+				name = m[1]
+				break
+			}
+		}
+	}
 	if name != "" && sameProgram(name, argv0) {
 		return name, true
-	}
-	if strings.Contains(text, "CommandNotFoundException") && name == "" {
-		return argv0, true
 	}
 	if sameProgram(argv0, "npx") && npxMissingRE.MatchString(text) {
 		if t := npxTarget(cmdline); t != "" {

@@ -6,12 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 
+	"github.com/amemiya02/agy-x/internal/fileuri"
 	"github.com/amemiya02/agy-x/internal/paths"
 	"github.com/amemiya02/agy-x/internal/protocol"
 	"github.com/amemiya02/agy-x/internal/textutil"
@@ -142,20 +141,14 @@ func (d *Daemon) toolWorkspace(p protocol.ToolCallParams, args json.RawMessage) 
 	return d.recentWorkspace()
 }
 
+// uriToPath maps a file:// URI to a local path (see fileuri.Path);
+// anything else, including a URI naming another host, is returned as it is.
 func uriToPath(s string) string {
-	if !strings.HasPrefix(s, "file://") {
+	p, _ := fileuri.Path(s)
+	if p == s {
 		return s
 	}
-	u, err := url.Parse(s)
-	if err != nil {
-		return strings.TrimPrefix(s, "file://")
-	}
-	p := u.Path
-	if runtime.GOOS == "windows" {
-		p = strings.TrimPrefix(p, "/")
-		p = filepath.FromSlash(p)
-	}
-	return p
+	return filepath.FromSlash(p)
 }
 
 // envelope is the structuredContent shape every agy-x UI view consumes.

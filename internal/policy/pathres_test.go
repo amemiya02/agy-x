@@ -3,7 +3,10 @@ package policy
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
+
+	"github.com/amemiya02/agy-x/internal/config"
 )
 
 func TestResolvePath(t *testing.T) {
@@ -105,5 +108,56 @@ func TestExpandRootVars(t *testing.T) {
 	}
 	if got := expandRootVars("$TMPDIR"); got == "" {
 		t.Error("TMPDIR must fall back to os.TempDir")
+	}
+}
+
+// A rooted path without a drive is on the base's drive on Windows (and
+// absolute elsewhere), never below the base.
+func TestCleanAbsRootedPath(t *testing.T) {
+	vol := ""
+	if runtime.GOOS == "windows" {
+		vol = "C:"
+	}
+	base := vol + filepath.FromSlash("/work/ws")
+	want := vol + filepath.FromSlash("/x/file")
+	if got := cleanAbs(base, "/x/file", ""); got != want {
+		t.Errorf("cleanAbs = %q, want %q", got, want)
+	}
+	if got := rawAbs(base, "/x/file", ""); got != want {
+		t.Errorf("rawAbs = %q, want %q", got, want)
+	}
+	if runtime.GOOS == "windows" {
+		if got := cleanAbs(`\\srv\share\ws`, `\x`, ""); got != `\\srv\share\x` {
+			t.Errorf("UNC base: cleanAbs = %q", got)
+		}
+		if got := cleanAbs("", `\x`, ""); got != "" {
+			t.Errorf("no base: cleanAbs = %q", got)
+		}
+	}
+}
+
+func TestPathCtxDenyCandsMemoMatchesResolvePath(t *testing.T) {
+	e, err := New(config.Defaults())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ws := filepath.Join(t.TempDir(), "ws")
+	if err := os.MkdirAll(filepath.Join(ws, ".git", "hooks"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	home, _ := os.UserHomeDir()
+	pc := &pathCtx{e: e, ws: ws, cwd: ws, home: home}
+	cands := pc.denyCands()
+	if len(cands) == 0 {
+		t.Fatal("expected non-empty denyCands")
+	}
+	if len(pc.rcache) == 0 {
+		t.Fatal("expected denyCands to populate pathCtx rcache")
+	}
+	for _, c := range cands {
+		want, wok := resolvePath(c.lex)
+		if c.resOK != wok || (wok && c.res != want) {
+			t.Errorf("denyCand %q (%q): got %q, %v; want %q, %v", c.entry, c.lex, c.res, c.resOK, want, wok)
+		}
 	}
 }

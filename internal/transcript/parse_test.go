@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -58,7 +59,7 @@ func TestParseFixtureEveryStepType(t *testing.T) {
 	if cmd.Args["CommandLine"] != "go test ./internal/billing/..." || cmd.Target() != "go test ./internal/billing/..." || cmd.Class() != "command" {
 		t.Fatalf("run_command: %#v target %q", cmd.Args, cmd.Target())
 	}
-	if read.Target() != "/work/shop/internal/billing/invoice.go" || read.Class() != "read" {
+	if read.Target() != native("/work/shop/internal/billing/invoice.go") || read.Class() != "read" {
 		t.Fatalf("read target %q class %q", read.Target(), read.Class())
 	}
 
@@ -291,5 +292,11 @@ func BenchmarkParseLine(b *testing.B) {
 				b.Fatal(err)
 			}
 		}
+	}
+}
+
+func TestToolCallTargetDecodesURIs(t *testing.T) {
+	if c := (ToolCall{Name: "view_file", Args: map[string]any{"Uri": "file:///c%3A/x/a%20b.go"}}); c.Target() != filepath.Clean("c:/x/a b.go") {
+		t.Errorf("URI target %q", c.Target())
 	}
 }

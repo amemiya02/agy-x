@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-const ws = "/work/proj"
+var ws = absPath("/work/proj")
 
 func pref(content string, conf float64, conv string, steps ...int) Candidate {
 	return Candidate{Workspace: ws, Kind: string(KindPreference), Content: content, Confidence: conf,
@@ -370,7 +370,7 @@ func TestListAndSearch(t *testing.T) {
 	a := e.remember(ws, KindFix, "SQLite database is locked errors come from long write transactions in internal/store.", "internal/store")
 	e.remember(ws, KindCommand, "Test command: `go test -race ./...`.", "")
 	g := e.remember("", KindPreference, "Keep commit messages under 72 characters.", "")
-	other := e.remember("/work/other", KindFact, "Other workspace fact about database locks.", "")
+	other := e.remember(absPath("/work/other"), KindFact, "Other workspace fact about database locks.", "")
 	if _, err := e.svc.Act(e.ctx, a.ID, ActionPin, "", "", ""); err != nil {
 		t.Fatal(err)
 	}

@@ -49,8 +49,26 @@ func New() (*Client, error) {
 	return &Client{Layout: l}, nil
 }
 
+// NewPlanned resolves the layout without creating directories (for
+// latency-sensitive callers like hooks; Spawn creates them when needed).
+// On Unix with a long data dir that falls back to a shared temp dir, any
+// existing fallback socket dir is still verified before dialing.
+func NewPlanned() (*Client, error) {
+	l, err := paths.Planned()
+	if err != nil {
+		return nil, err
+	}
+	if err := l.VerifyEndpointDir(); err != nil {
+		return nil, err
+	}
+	return &Client{Layout: l}, nil
+}
+
 // Call performs one RPC, spawning the daemon if needed.
 func (c *Client) Call(ctx context.Context, method string, params, out any) error {
+	if err := c.Layout.VerifyEndpointDir(); err != nil {
+		return err
+	}
 	err := ipc.CallOnce(ctx, c.Layout.Endpoint(), method, params, out)
 	if err == nil || !ipc.IsUnavailable(err) {
 		return err
@@ -123,6 +141,9 @@ const (
 
 // Spawn starts a detached daemon unless the stamp says not to (see above).
 func (c *Client) Spawn() error {
+	if _, err := paths.ResolveIn(c.Layout.Data); err != nil {
+		return err
+	}
 	stamp := filepath.Join(c.Layout.Run, "spawn.stamp")
 	unlock, held, err := tryLock(filepath.Join(c.Layout.Run, "spawn.lock"))
 	switch {
@@ -148,11 +169,13 @@ func (c *Client) Spawn() error {
 			return err
 		}
 	}
-	cmd := exec.Command(exe, "daemon")
-	cmd.Env = append(os.Environ(), paths.EnvDataDir+"="+c.Layout.Data)
-	cmd.Dir = c.Layout.Data
-	proc.Detach(cmd)
-	if err := cmd.Start(); err != nil {
+	cmd, err := proc.StartDetached(func() *exec.Cmd {
+		cmd := exec.Command(exe, "daemon")
+		cmd.Env = append(os.Environ(), paths.EnvDataDir+"="+c.Layout.Data)
+		cmd.Dir = c.Layout.Data
+		return cmd
+	})
+	if err != nil {
 		_ = os.Remove(stamp)
 		return err
 	}
@@ -197,6 +220,9 @@ func writeStamp(path string, pid int) {
 
 // Ping returns the daemon identity without spawning.
 func (c *Client) Ping(ctx context.Context) (*protocol.PingResult, error) {
+	if err := c.Layout.VerifyEndpointDir(); err != nil {
+		return nil, err
+	}
 	var r protocol.PingResult
 	if err := ipc.CallOnce(ctx, c.Layout.Endpoint(), protocol.MethodPing, nil, &r); err != nil {
 		return nil, err

@@ -7,9 +7,12 @@ import (
 )
 
 // checkPipeSDDL verifies an SDDL security descriptor's DACL: it must be
-// protected (no inherited entries) and every allow entry must name sid.
-// Deny entries are fine. Platform independent, so it is tested everywhere.
-func checkPipeSDDL(sddl, sid string) error {
+// protected (no inherited entries) and every allow entry must name the
+// user, which isUser decides for an entry's trustee: a SID string or, for a
+// well-known account, its SDDL alias (the built-in Administrator account is
+// "LA"). Deny entries are fine. Platform independent, so it is tested
+// everywhere.
+func checkPipeSDDL(sddl string, isUser func(trustee string) bool) error {
 	i := strings.Index(sddl, "D:")
 	if i < 0 {
 		return errors.New("no DACL (everyone has access)")
@@ -48,7 +51,7 @@ func checkPipeSDDL(sddl, sid string) error {
 			continue
 		case "A", "OA", "XA":
 			allows++
-			if !strings.EqualFold(who, sid) {
+			if !isUser(who) {
 				return fmt.Errorf("the DACL also allows %s", who)
 			}
 		default:

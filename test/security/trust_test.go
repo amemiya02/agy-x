@@ -45,7 +45,7 @@ func TestUntrustedWorkspaceConfigIgnored(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := e.preTool("run_command", run("ls"))
-	if wrapped, _ := out.Overwrite["CommandLine"].(string); !strings.Contains(wrapped, " sbx ") {
+	if !sandboxedOrAsked(out) {
 		t.Fatalf("untrusted config disabled the sandbox: %+v", out)
 	}
 	if out := e.preTool("run_command", run("git push --force")); out.Decision != protocol.DecisionForceAsk {
@@ -67,9 +67,19 @@ func TestUntrustedWorkspaceConfigIgnored(t *testing.T) {
 	f.WriteString("\n# edited\n")
 	f.Close()
 	out = e.preTool("run_command", run("ls"))
-	if wrapped, _ := out.Overwrite["CommandLine"].(string); !strings.Contains(wrapped, " sbx ") {
+	if !sandboxedOrAsked(out) {
 		t.Fatalf("edited config kept trust: %+v", out)
 	}
+}
+
+// sandboxedOrAsked reports whether a command is not let run unsandboxed: it
+// is wrapped in the sandbox or, where this machine has no usable sandbox
+// (Windows today), the dev profile asks for approval instead.
+func sandboxedOrAsked(out protocol.PreToolUseOutput) bool {
+	if wrapped, _ := out.Overwrite["CommandLine"].(string); strings.Contains(wrapped, " sbx ") {
+		return true
+	}
+	return !sandbox.Probe().Available && out.Decision == protocol.DecisionAsk && strings.Contains(out.Reason, "sandbox.unavailable")
 }
 
 // TestModelCannotRunControlCLI: the control CLI is denied as self-tamper.
@@ -94,6 +104,9 @@ func TestModelCannotRunControlCLI(t *testing.T) {
 func TestSandboxedCommandCannotGrantTrust(t *testing.T) {
 	if runtime.GOOS != "darwin" {
 		t.Skip("needs the seatbelt sandbox on this host; Linux runs this in the container suite")
+	}
+	if c := sandbox.Probe(); !c.Available {
+		t.Skipf("needs a usable sandbox: %s", c.Detail)
 	}
 	e := newEnv(t)
 	path := filepath.Join(e.ws, "agy-x.toml")

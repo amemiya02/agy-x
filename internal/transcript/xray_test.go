@@ -100,13 +100,13 @@ func TestXRayFixture(t *testing.T) {
 	if !reflect.DeepEqual(kinds, []string{"large_args@19", "large_read@25", "large_read@20"}) {
 		t.Fatalf("offenders: %+v", r.Offenders)
 	}
-	if o := r.Offenders[0]; o.Tool != "write_file" || o.Target != "/work/shop/internal/api/memstore.go" || o.Tokens < 7000 {
+	if o := r.Offenders[0]; o.Tool != "write_file" || o.Target != native("/work/shop/internal/api/memstore.go") || o.Tokens < 7000 {
 		t.Fatalf("large_args: %+v", o)
 	}
 	if o := r.Offenders[1]; o.Count != 2 || !strings.Contains(o.Note, "1 of 2 repeated") {
 		t.Fatalf("re-read should annotate the large read: %+v", o)
 	}
-	wantRepeat := Repeat{Kind: "read", Target: "/work/shop/internal/api/handler.go", Count: 2, Redundant: 1, Steps: []int{20, 25},
+	wantRepeat := Repeat{Kind: "read", Target: native("/work/shop/internal/api/handler.go"), Count: 2, Redundant: 1, Steps: []int{20, 25},
 		Bytes: stepByIndex(t, steps, 25).ContentBytes(), Tokens: textutil.EstimateTokens(stepByIndex(t, steps, 25).ContentBytes())}
 	if len(r.Repeats) != 1 || !reflect.DeepEqual(r.Repeats[0], wantRepeat) {
 		t.Fatalf("repeats: %+v", r.Repeats)
@@ -258,7 +258,7 @@ func TestXRayEmptyAndTopN(t *testing.T) {
 	}
 	l.Add(b.steps(t)...)
 	r = l.XRay(XRayOptions{TopN: 3})
-	if len(r.Offenders) != 3 || r.Offenders[0].Target != "/w/f29.go" {
+	if len(r.Offenders) != 3 || r.Offenders[0].Target != native("/w/f29.go") {
 		t.Fatalf("topN offenders: %+v", r.Offenders)
 	}
 	r = l.XRay(XRayOptions{})

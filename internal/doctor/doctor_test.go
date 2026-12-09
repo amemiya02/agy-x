@@ -245,11 +245,12 @@ func TestPipeSDDL(t *testing.T) {
 		{"D:(A;;FA;;;" + me + ")", false, "not protected"},
 		{"D:P(A;;FA;;;" + me + ")(A;;FR;;;WD)", false, "also allows WD"},
 		{"D:P(A;;FA;;;BA)", false, "also allows BA"},
+		{"D:P(A;;FA;;;LA)", true, ""}, // the user's own account under its alias
 		{"D:P", false, "empty DACL"},
 		{"O:BA", false, "no DACL"},
 		{"D:P(D;;FA;;;WD)", false, "allows nobody"},
 	} {
-		err := checkPipeSDDL(tc.sddl, me)
+		err := checkPipeSDDL(tc.sddl, func(who string) bool { return who == me || who == "LA" })
 		if (err == nil) != tc.ok || (err != nil && !strings.Contains(err.Error(), tc.why)) {
 			t.Errorf("checkPipeSDDL(%q) = %v, want ok=%v (%s)", tc.sddl, err, tc.ok, tc.why)
 		}

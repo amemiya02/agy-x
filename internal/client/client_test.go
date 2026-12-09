@@ -28,8 +28,15 @@ func TestMain(m *testing.M) {
 func newClient(t *testing.T) (*Client, string) {
 	t.Helper()
 	l := paths.Plan(t.TempDir())
-	if err := os.MkdirAll(l.Run, 0o700); err != nil {
-		t.Fatal(err)
+	// A long temp dir moves the socket to a directory of its own under the
+	// system temp dir, which ResolveIn creates and Plan does not.
+	for _, d := range []string{l.Run, filepath.Dir(l.Endpoint())} {
+		if runtime.GOOS == "windows" && d != l.Run {
+			continue
+		}
+		if err := os.MkdirAll(d, 0o700); err != nil {
+			t.Fatal(err)
+		}
 	}
 	return &Client{Layout: l, Exe: os.Args[0]}, filepath.Join(l.Run, "spawn.stamp")
 }
@@ -150,14 +157,20 @@ func TestSpawnSharesASpawnUnderWay(t *testing.T) {
 
 // A daemon that starts listening late in the spawn window is still found:
 // the retry backoff is capped and the last attempt lands on the window's end.
+// The listen comes 1.2 s into a 2 s window, after plain doubling from 1 ms
+// would have made its last attempt (at 1.023 s); the 0.8 s left absorbs a
+// loaded runner's timer and scheduling delays.
 func TestCallUsesTheWholeSpawnWindow(t *testing.T) {
 	c, _ := newClient(t)
-	c.SpawnWindow = 120 * time.Millisecond
+	c.SpawnWindow = 2 * time.Second
+	listenAt := 1200 * time.Millisecond
 	started := make(chan func(), 1)
+	var listenErr error
 	go func() {
-		time.Sleep(70 * time.Millisecond)
+		time.Sleep(listenAt)
 		l, err := ipc.Listen(c.Layout.Endpoint())
 		if err != nil {
+			listenErr = err
 			started <- func() {}
 			return
 		}
@@ -171,8 +184,11 @@ func TestCallUsesTheWholeSpawnWindow(t *testing.T) {
 	err := c.Call(context.Background(), "test.method", nil, &out)
 	stop := <-started
 	defer stop()
+	if listenErr != nil {
+		t.Fatalf("the late daemon could not listen: %v", listenErr)
+	}
 	if err != nil {
-		t.Fatalf("a daemon listening 70 ms into a 120 ms window was not found: %v", err)
+		t.Fatalf("a daemon listening %v into a %v window was not found: %v", listenAt, c.SpawnWindow, err)
 	}
 	if out["answer"] != "late daemon" {
 		t.Fatalf("answer %v", out)

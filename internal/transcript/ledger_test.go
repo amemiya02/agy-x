@@ -48,11 +48,11 @@ func TestLedgerFixtureTurns(t *testing.T) {
 func TestLedgerPairsOutputsWithCalls(t *testing.T) {
 	l := fixtureLedger(t)
 	want := map[int][2]string{
-		3: {"update_focus", ""}, 4: {"read_file", "/work/shop/internal/billing/invoice.go"},
-		5: {"run_command", "go test ./internal/billing/..."}, 7: {"edit_file", "/work/shop/internal/billing/invoice.go"},
+		3: {"update_focus", ""}, 4: {"read_file", native("/work/shop/internal/billing/invoice.go")},
+		5: {"run_command", "go test ./internal/billing/..."}, 7: {"edit_file", native("/work/shop/internal/billing/invoice.go")},
 		10: {"run_command", "go test ./internal/billing/..."}, 14: {"update_steps", ""}, 15: {"run_command", "go test ./..."},
-		20: {"read_file", "/work/shop/internal/api/handler.go"}, 21: {"write_file", "/work/shop/internal/api/memstore.go"},
-		23: {"run_command", "go test ./internal/api/... -run TestCreateOrder -count=50"}, 25: {"read_file", "/work/shop/internal/api/handler.go"},
+		20: {"read_file", native("/work/shop/internal/api/handler.go")}, 21: {"write_file", native("/work/shop/internal/api/memstore.go")},
+		23: {"run_command", "go test ./internal/api/... -run TestCreateOrder -count=50"}, 25: {"read_file", native("/work/shop/internal/api/handler.go")},
 	}
 	for idx, w := range want {
 		r, ok := l.ToolAt(idx)
@@ -318,7 +318,7 @@ func TestLedgerUnpairedAndUnknownSteps(t *testing.T) {
 	if r, ok := l.ToolAt(1); !ok || r.Name != "" || r.CallStep != -1 {
 		t.Fatalf("orphan: %+v", r)
 	}
-	if r, ok := l.ToolAt(4); !ok || r.Name != "read_file" || r.Target != "/a.go" {
+	if r, ok := l.ToolAt(4); !ok || r.Name != "read_file" || r.Target != native("/a.go") {
 		t.Fatalf("paired: %+v", r)
 	}
 	if r, ok := l.ToolAt(6); !ok || r.Name != "" {

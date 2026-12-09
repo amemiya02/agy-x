@@ -536,7 +536,9 @@ func relativizeText(ws, s string) string {
 	}
 	s = strings.ReplaceAll(s, ws+"/", "")
 	if strings.Contains(ws, `\`) {
+		// Windows tools print C:\ws\x and C:/ws/x alike.
 		s = strings.ReplaceAll(s, ws+`\`, "")
+		s = strings.ReplaceAll(s, strings.ReplaceAll(ws, `\`, "/")+"/", "")
 	}
 	return s
 }

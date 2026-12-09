@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/sandbox"
 )
 
 var agyx string
@@ -235,6 +236,12 @@ func TestSandboxWrapperPreservesCommand(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("POSIX shell round trip")
 	}
+	if _, err := os.Stat("/bin/bash"); err != nil {
+		t.Skip("needs /bin/bash")
+	}
+	if c := sandbox.Probe(); !c.Available {
+		t.Skipf("needs a usable sandbox: %s", c.Detail)
+	}
 	e := newEnv(t)
 	cmdline := `printf '%s|' "a b" 'c"d' $'e\nf'`
 	out := e.preTool("run_command", run(cmdline))
@@ -250,7 +257,9 @@ func TestSandboxWrapperPreservesCommand(t *testing.T) {
 	}
 	sb := exec.Command("/bin/sh", "-c", wrapped)
 	sb.Dir = e.ws
-	sb.Env = e.environ()
+	// The wrapper runs the command with $SHELL, as the host does; without
+	// it, /bin/sh is dash on Debian and Ubuntu, which has no $'...'.
+	sb.Env = append(e.environ(), "SHELL=/bin/bash")
 	got, err := sb.CombinedOutput()
 	if err != nil {
 		t.Fatalf("wrapped run failed: %v\n%s", err, got)

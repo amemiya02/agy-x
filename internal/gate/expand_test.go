@@ -99,10 +99,12 @@ func TestExpandFilesDirsRoot(t *testing.T) {
 	if exp.skip != "" || len(exp.invocations) != 1 {
 		t.Fatalf("%+v", exp)
 	}
-	want := "lint 'src/my file$x.py' src/b.py top.py '{root}.py' -- . src @ " + root
-	if strings.ContainsAny(root, " $'") {
-		t.Skip("temp dir needs quoting; covered by the round trip test")
+	// A Windows temp dir (backslashes) is quoted like any other argument.
+	qroot, err := quoteArg(shellPOSIX, root)
+	if err != nil {
+		t.Fatal(err)
 	}
+	want := "lint 'src/my file$x.py' src/b.py top.py '{root}.py' -- . src @ " + qroot
 	if got := exp.invocations[0].cmdline; got != want {
 		t.Fatalf("got  %q\nwant %q", got, want)
 	}
@@ -248,10 +250,11 @@ func TestNestedModuleRunsInItsDir(t *testing.T) {
 	}
 	r := mustRun(t, Input{Root: root, Config: cfg, Changed: []string{"a/a.go", "tools/x/x.go"}, Spec: spec})
 	c := findCheck(t, r, "go-vet")
-	if c.Status != StatusFail || c.Command != "go vet ./a\ncd tools && go vet ./x" {
+	want := "go vet ./a\n" + displayInDir(shellDialect(cfg.Sandbox.WindowsShell), "tools", "go vet ./x")
+	if c.Status != StatusFail || c.Command != want {
 		t.Fatalf("got\n%s", dump(r))
 	}
-	if !strings.Contains(r.Report, "tools/x/x.go:5") {
+	if !strings.Contains(r.Report, filepath.FromSlash("tools/x/x.go")+":5") {
 		t.Fatalf("nested anchor not rebased\n%s", r.Report)
 	}
 }

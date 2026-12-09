@@ -197,19 +197,27 @@ func TestSandboxUnavailable(t *testing.T) {
 
 func TestSafeCommandsLoseSafeStatus(t *testing.T) {
 	env := newEnv(t)
-	for _, l := range []string{
-		"find . -name x -exec rm {} \\;", "find . -execdir echo {} +", "find . -name '*.tmp' -fprint out.txt",
-		"git branch -D old", "git branch -d old", "git branch -m new", "git branch -M new", "git config user.name x",
-		"sed -i s/a/b/ f.txt", "sort -o out.txt in.txt", "ls | xargs echo", "echo hi > out.txt", "cat a >> b",
-		"ls | tee listing.txt", "echo $(date)", "ls `pwd`", "cat <(ls)", "PATH=/tmp ls", "sudo ls", "ls $DIR",
-		"git diff --output=patch.txt", "go test -exec ./wrapper ./...", "rg --pre ./x foo", "tree -o out.txt",
-		"$X status", "LD_PRELOAD=/tmp/x.so ls", "export PATH=/tmp; ls", "alias ls=rm; ls", "f() { ls; }; f",
-	} {
-		r := env.cmd(l, "strict")
-		if r.Decision == allow {
-			t.Errorf("%q is still safe in strict mode (%s)", l, r.Reason)
+	// Read as POSIX shell lines, as on macOS and Linux, and as PowerShell, as
+	// on Windows: neither reading may make them safe.
+	for _, d := range []dialect{dialectPOSIX, dialectPowerShell} {
+		env.e.an.primary = d
+		for _, l := range []string{
+			"find . -name x -exec rm {} \\;", "find . -execdir echo {} +", "find . -name '*.tmp' -fprint out.txt",
+			"git branch -D old", "git branch -d old", "git branch -m new", "git branch -M new", "git config user.name x",
+			"sed -i s/a/b/ f.txt", "sort -o out.txt in.txt", "ls | xargs echo", "echo hi > out.txt", "cat a >> b",
+			"ls | tee listing.txt", "echo $(date)", "ls `pwd`", "cat <(ls)", "PATH=/tmp ls", "sudo ls", "ls $DIR",
+			"git diff --output=patch.txt", "go test -exec ./wrapper ./...", "rg --pre ./x foo", "tree -o out.txt",
+			"$X status", "LD_PRELOAD=/tmp/x.so ls", "export PATH=/tmp; ls", "alias ls=rm; ls", "f() { ls; }; f",
+		} {
+			r := env.cmd(l, "strict")
+			if r.Decision == allow {
+				t.Errorf("dialect %d: %q is still safe in strict mode (%s)", d, l, r.Reason)
+			}
 		}
 	}
+	// POSIX syntax (shell builtins, if/then/fi) is safe only where a POSIX
+	// shell runs it.
+	env.e.an.primary = dialectPOSIX
 	for _, l := range []string{
 		"ls -la", "git status", "git log --oneline", "git diff", "git branch", "git branch --list", "cat a.go | grep x",
 		"echo hi > /dev/null", "ls 2>&1", "ls 2>/dev/null", "cd sub && go test ./...", "set -e; go vet ./...",

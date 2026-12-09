@@ -3,6 +3,7 @@ package sandbox
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"strings"
 	"testing"
@@ -138,7 +139,9 @@ func TestSpecForWorktree(t *testing.T) {
 	gitdir := filepath.Join(common, "worktrees", "feature")
 	wt := filepath.Join(ws, ".agy-x", "worktrees", "feature")
 	mkdirs(t, filepath.Join(common, "objects"), filepath.Join(common, "refs"), filepath.Join(common, "logs"), filepath.Join(common, "hooks"), gitdir, wt)
+	mustWrite(t, filepath.Join(common, "HEAD"), "ref: refs/heads/main\n")
 	mustWrite(t, filepath.Join(gitdir, "commondir"), "../..\n")
+	mustWrite(t, filepath.Join(gitdir, "gitdir"), filepath.Join(wt, ".git")+"\n")
 	mustWrite(t, filepath.Join(wt, ".git"), "gitdir: "+gitdir+"\n")
 
 	spec, err := SpecFor(cfg, config.ProfileDev, ws, wt, "")
@@ -222,19 +225,21 @@ func TestPinTargetsAndStateDirs(t *testing.T) {
 }
 
 func TestSpecValidate(t *testing.T) {
-	ok := Spec{Mode: config.SandboxWorkspaceWrite, WritableRoots: []string{filepath.Join(string(filepath.Separator), "ws")}}
+	// A rooted path without a drive is not absolute on Windows.
+	root := string(filepath.Separator)
+	if runtime.GOOS == "windows" {
+		root = `C:\`
+	}
+	ok := Spec{Mode: config.SandboxWorkspaceWrite, WritableRoots: []string{filepath.Join(root, "ws")}}
 	if err := ok.validate(); err != nil {
 		t.Fatal(err)
 	}
 	for _, s := range []Spec{
 		{Mode: "bogus"},
 		{Mode: config.SandboxWorkspaceWrite, WritableRoots: []string{"relative"}},
-		{Mode: config.SandboxWorkspaceWrite, ReadOnly: []string{"/a\x00b"}},
-		{Mode: config.SandboxWorkspaceWrite, WritableRoots: []string{string(filepath.Separator)}},
+		{Mode: config.SandboxWorkspaceWrite, ReadOnly: []string{root + "a\x00b"}},
+		{Mode: config.SandboxWorkspaceWrite, WritableRoots: []string{root}},
 	} {
-		if runtime.GOOS == "windows" && len(s.WritableRoots) == 1 && s.WritableRoots[0] == `\` {
-			continue
-		}
 		if err := s.validate(); err == nil {
 			t.Errorf("validate(%+v) succeeded", s)
 		}
@@ -272,5 +277,95 @@ func TestShellArgv(t *testing.T) {
 	}
 	if got := ShellArgv("x", "cmd"); runtime.GOOS != "windows" && got[1] != "-c" {
 		t.Errorf("ShellArgv on POSIX %q", got)
+	}
+}
+
+// A worktree's git dir is a writable root only when it is a real directory
+// under a worktrees directory and its gitdir file points back at the
+// worktree; the shared directories only under a real git dir at the git
+// dir's grandparent, and when they are real directories. Links, a rewritten
+// commondir and a forged gitdir file in the main .git gain nothing, and the
+// worktree's .git and every git root's hooks and config stay read-only.
+func TestWorktreeGitRootsSkipLinks(t *testing.T) {
+	base := tempDir(t)
+	repo := filepath.Join(base, "repo")
+	common := filepath.Join(repo, ".git")
+	gd := filepath.Join(common, "worktrees", "wt")
+	wt := filepath.Join(base, "wt")
+	elsewhere := filepath.Join(base, "home")
+	mkdirs(t, gd, wt, filepath.Join(common, "objects"), filepath.Join(common, "logs"), filepath.Join(common, "hooks"), filepath.Join(elsewhere, "refs"), filepath.Join(elsewhere, "logs"))
+	if err := os.Symlink(filepath.Join(elsewhere, "refs"), filepath.Join(common, "refs")); err != nil {
+		t.Skipf("no symlinks here: %v", err)
+	}
+	mustWrite(t, filepath.Join(common, "HEAD"), "ref: refs/heads/main\n")
+	mustWrite(t, filepath.Join(wt, ".git"), "gitdir: "+gd+"\n")
+	mustWrite(t, filepath.Join(gd, "gitdir"), filepath.Join(wt, ".git")+"\n")
+	mustWrite(t, filepath.Join(gd, "commondir"), "../..\n")
+	want := []string{gd, filepath.Join(common, "objects"), filepath.Join(common, "logs")}
+	if got := worktreeGitRoots(wt); !reflect.DeepEqual(got, want) {
+		t.Fatalf("worktreeGitRoots = %q, want %q", got, want)
+	}
+	// Relative pointers, as worktree.useRelativePaths writes them.
+	mustWrite(t, filepath.Join(gd, "gitdir"), "../../../../wt/.git\n")
+	if got := worktreeGitRoots(wt); !reflect.DeepEqual(got, want) {
+		t.Fatalf("with relative pointers: %q, want %q", got, want)
+	}
+	// A commondir pointing elsewhere: only the git dir.
+	mustWrite(t, filepath.Join(gd, "commondir"), elsewhere+"\n")
+	if got := worktreeGitRoots(wt); !reflect.DeepEqual(got, []string{gd}) {
+		t.Fatalf("with a rewritten commondir: %q", got)
+	}
+	mustWrite(t, filepath.Join(gd, "commondir"), "../..\n")
+	if err := os.Rename(gd, filepath.Join(base, "moved")); err != nil {
+		t.Fatal(err)
+	}
+	noRoots := func(what string) {
+		t.Helper()
+		if got := worktreeGitRoots(wt); got != nil {
+			t.Fatalf("%s gave roots %q", what, got)
+		}
+		spec, err := SpecFor(specConfig(t), config.ProfileDev, repo, wt, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(spec.WritableRoots) != 1 || spec.WritableRoots[0] != wt || !contains(spec.ReadOnly, filepath.Join(wt, ".git")) {
+			t.Fatalf("%s: writable %q, read-only %q", what, spec.WritableRoots, spec.ReadOnly)
+		}
+	}
+	// The git dir replaced by a link to a directory that does not point
+	// back.
+	if err := os.Symlink(elsewhere, gd); err != nil {
+		t.Fatal(err)
+	}
+	noRoots("a link to a foreign directory")
+	// ... or to the main .git, with a gitdir file forged there (the main
+	// checkout can write its .git).
+	if err := os.Remove(gd); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("../..", gd); err != nil {
+		t.Fatal(err)
+	}
+	mustWrite(t, filepath.Join(common, "gitdir"), filepath.Join(wt, ".git")+"\n")
+	noRoots("a link to the main .git")
+	// ... or the worktree's .git pointing at the main .git itself.
+	mustWrite(t, filepath.Join(wt, ".git"), "gitdir: "+common+"\n")
+	noRoots("a .git file naming the main .git")
+	// A git root's hooks and config are read-only whatever it is.
+	if err := os.Remove(gd); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(filepath.Join(base, "moved"), gd); err != nil {
+		t.Fatal(err)
+	}
+	mustWrite(t, filepath.Join(wt, ".git"), "gitdir: "+gd+"\n")
+	spec, err := SpecFor(specConfig(t), config.ProfileDev, repo, wt, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{filepath.Join(gd, "hooks"), filepath.Join(gd, "config")} {
+		if !contains(spec.ReadOnly, p) {
+			t.Errorf("ReadOnly lacks %s: %q", p, spec.ReadOnly)
+		}
 	}
 }

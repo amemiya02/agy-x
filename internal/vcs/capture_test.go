@@ -189,6 +189,115 @@ func TestCapturesSurvivePruneUntilAnchoredCheckpointsGo(t *testing.T) {
 	}
 }
 
+func TestCaptureFilesForCheckpointSkipsJournalForTreeBlobs(t *testing.T) {
+	g := testGit(t)
+	ctx := testCtx(t)
+	ws := canonTempDir(t)
+	s := openShadowT(t, g, ws)
+	s.pruneGrace = 0
+	writeFile(t, ws, "tracked.txt", "v1\n")
+	cp1 := checkpointT(t, s, CheckpointOpts{ConversationID: "c", Kind: KindTurn})
+
+	// Unmodified tracked file: blob is already in cp1's tree, so no journal
+	// file is written and skippedJournal is true.
+	blobs, skipped, err := s.CaptureFilesForCheckpoint([]string{"tracked.txt"}, ReasonPreWrite, cp1.ID)
+	if err != nil || len(blobs) != 1 || !skipped {
+		t.Fatalf("in-tree capture: blobs=%+v skipped=%v err=%v", blobs, skipped, err)
+	}
+	if entries, _ := os.ReadDir(s.captures); len(entries) != 0 {
+		t.Fatalf("in-tree capture should not write journal: %v", entries)
+	}
+	v1OID := blobs[0].OID
+
+	// Modified content is not in cp1's tree: must write and journal.
+	writeFile(t, ws, "tracked.txt", "v2\n")
+	blobs2, skipped2, err := s.CaptureFilesForCheckpoint([]string{"tracked.txt"}, ReasonPreWrite, cp1.ID)
+	if err != nil || len(blobs2) != 1 || skipped2 {
+		t.Fatalf("modified capture: blobs=%+v skipped=%v err=%v", blobs2, skipped2, err)
+	}
+	if entries, _ := os.ReadDir(s.captures); len(entries) == 0 {
+		t.Fatal("modified capture must write a journal entry")
+	}
+
+	// New checkpoint cp2 snapshots v2, replacing the tree cache. Reverting
+	// tracked.txt to v1 and capturing against cp2 must journal v1 because v1
+	// is no longer in cp2's tree.
+	cp2 := checkpointT(t, s, CheckpointOpts{ConversationID: "c", Kind: KindTurn})
+	writeFile(t, ws, "tracked.txt", "v1\n")
+	blobs3, skipped3, err := s.CaptureFilesForCheckpoint([]string{"tracked.txt"}, ReasonPreWrite, cp2.ID)
+	if err != nil || len(blobs3) != 1 || skipped3 || blobs3[0].OID != v1OID {
+		t.Fatalf("reverted capture against cp2: blobs=%+v skipped=%v err=%v", blobs3, skipped3, err)
+	}
+	if entries, _ := os.ReadDir(s.captures); len(entries) == 0 {
+		t.Fatal("reverted capture against cp2 must write a journal entry")
+	}
+	// Pruning cp1 while keeping cp2 must still preserve v1 because it was
+	// journaled after cp2.
+	if _, err := s.Prune(ctx, 1, 0); err != nil {
+		t.Fatal(err)
+	}
+	gitDir := "--git-dir=" + s.gitDir
+	if _, err := g.Run(ctx, ws, gitDir, "cat-file", "-e", v1OID); err != nil {
+		t.Fatalf("reverted blob pruned after cp1 deleted: %v", err)
+	}
+}
+
+func TestTreeCacheInvalidatedAcrossHandlesOnPrune(t *testing.T) {
+	g := testGit(t)
+	ctx := testCtx(t)
+	ws := canonTempDir(t)
+	s1 := openShadowT(t, g, ws)
+	s2 := openShadowT(t, g, ws)
+	s1.pruneGrace, s2.pruneGrace = 0, 0
+
+	// Handle 1 creates cp0 -> cp1, warming its treeCache on cp1 (Parent: cp0).
+	writeFile(t, ws, "tracked.txt", "v0\n")
+	cp0 := checkpointT(t, s1, CheckpointOpts{ConversationID: "c", Kind: KindTurn})
+	writeFile(t, ws, "tracked.txt", "v1\n")
+	cp1 := checkpointT(t, s1, CheckpointOpts{ConversationID: "c", Kind: KindTurn})
+	if cp1.Parent != cp0.ID {
+		t.Fatalf("cp1.Parent = %q, want %q", cp1.Parent, cp0.ID)
+	}
+	b1, skipped, err := s1.CaptureFilesForCheckpoint([]string{"tracked.txt"}, ReasonPreWrite, cp1.ID)
+	if err != nil || len(b1) != 1 || !skipped {
+		t.Fatalf("warm cache hit failed: blobs=%+v skipped=%v err=%v", b1, skipped, err)
+	}
+	v1OID := b1[0].OID
+
+	// Handle 2 (simulating another process) prunes cp0 while keeping cp1
+	// (rewriting $GIT_DIR/shallow so cp1 has Parent == "").
+	if _, err := s2.Prune(ctx, 1, 0); err != nil {
+		t.Fatal(err)
+	}
+	// Handle 1 taking an identical-tree checkpoint must NOT return stale Parent.
+	sameCP := checkpointT(t, s1, CheckpointOpts{ConversationID: "c", Kind: KindTurn})
+	if sameCP.ID != cp1.ID || sameCP.Parent != "" {
+		t.Fatalf("stale cached checkpoint after cross-handle prune: id=%q parent=%q", sameCP.ID, sameCP.Parent)
+	}
+
+	// Now Handle 2 creates cp2 (without v1) and prunes cp1 + GCs v1.
+	writeFile(t, ws, "tracked.txt", "v2\n")
+	_ = checkpointT(t, s2, CheckpointOpts{ConversationID: "c", Kind: KindTurn})
+	if _, err := s2.Prune(ctx, 1, 0); err != nil {
+		t.Fatal(err)
+	}
+	gitDir := "--git-dir=" + s1.gitDir
+	if _, err := g.Run(ctx, ws, gitDir, "cat-file", "-e", v1OID); err == nil {
+		t.Fatal("expected v1OID to be pruned before recapture test")
+	}
+
+	// Handle 1 still holds cp1 in its memory cache, but PruneGen changed:
+	// capturing v1 against cp1.ID must rewrite the loose object and journal it.
+	writeFile(t, ws, "tracked.txt", "v1\n")
+	b2, skipped2, err := s1.CaptureFilesForCheckpoint([]string{"tracked.txt"}, ReasonPreWrite, cp1.ID)
+	if err != nil || len(b2) != 1 || skipped2 {
+		t.Fatalf("cross-handle post-prune capture: blobs=%+v skipped=%v err=%v", b2, skipped2, err)
+	}
+	if _, err := g.Run(ctx, ws, gitDir, "cat-file", "-e", v1OID); err != nil {
+		t.Fatalf("loose blob was not rewritten after cross-handle prune: %v", err)
+	}
+}
+
 func BenchmarkCaptureFiles(b *testing.B) {
 	g := testGit(b)
 	ws := canonTempDir(b)

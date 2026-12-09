@@ -16,6 +16,10 @@ import (
 	"github.com/amemiya02/agy-x/internal/store"
 )
 
+// native is a fixture path as Target and Paths report it: cleaned with the
+// platform's separators (\work\shop\x.go on Windows).
+func native(p string) string { return filepath.FromSlash(p) }
+
 // builder writes synthetic transcripts in the host's encoding: snake_case
 // keys, JSON-encoded tool-call argument values, "Created At"/"Completed At"
 // headers on GENERIC outputs.

@@ -425,9 +425,10 @@ func TestHookLatencyAndDaemonMemory(t *testing.T) {
 	t.Logf("daemon resident size: max sampled %.1f MiB, high-water mark %.1f MiB", float64(rssMax)/(1<<20), float64(rssPeak)/(1<<20))
 	t.Logf("mutating PreToolUse right after PreInvocation (%d): p50 %s, max %s", len(b2b), ms(pct(b2b, .5)), ms(pct(b2b, 1)))
 
-	// The daemon's own handling time, from its hook_events table.
+	// The daemon's own handling time, from its hook_events table (skipping
+	// the same warm PreToolUse calls excluded from pre above).
 	e.shutdown()
-	side := daemonLatencies(t, filepath.Join(e.data, "agy-x.db"))
+	side := daemonLatencies(t, filepath.Join(e.data, "agy-x.db"), warm)
 	for _, ev := range []string{"PreToolUse", "PreToolUse/run_command", "PreToolUse/view_file", "PreToolUse/replace_file_content", "PostToolUse", "PreInvocation", "SessionStart"} {
 		v := side[ev]
 		t.Logf("daemon side %s (%d): p50 %s, p99 %s, max %s", ev, len(v), ms(pct(v, .5)), ms(pct(v, .99)), ms(pct(v, 1)))
@@ -472,7 +473,7 @@ func TestHookLatencyAndDaemonMemory(t *testing.T) {
 	}
 }
 
-func daemonLatencies(t *testing.T, path string) map[string][]time.Duration {
+func daemonLatencies(t *testing.T, path string, skipPreTool int) map[string][]time.Duration {
 	t.Helper()
 	db, err := sql.Open("sqlite", "file:"+filepath.ToSlash(path)+"?mode=ro")
 	if err != nil {
@@ -493,22 +494,27 @@ func daemonLatencies(t *testing.T, path string) map[string][]time.Duration {
 		}
 		r.Close()
 	}
-	rows, err := db.Query(`SELECT event, tool_name, latency_us FROM hook_events WHERE conversation_id = 'perf'`)
+	rows, err := db.Query(`SELECT event, tool_name, latency_us FROM hook_events WHERE conversation_id = 'perf' ORDER BY id`)
 	if err != nil {
 		t.Fatalf("read hook_events: %v", err)
 	}
 	defer rows.Close()
 	out := map[string][]time.Duration{}
+	seenPre := 0
 	for rows.Next() {
 		var ev, tool string
 		var us int64
 		if err := rows.Scan(&ev, &tool, &us); err != nil {
 			t.Fatal(err)
 		}
-		out[ev] = append(out[ev], time.Duration(us)*time.Microsecond)
 		if ev == "PreToolUse" {
+			seenPre++
+			if seenPre <= skipPreTool {
+				continue
+			}
 			out[ev+"/"+tool] = append(out[ev+"/"+tool], time.Duration(us)*time.Microsecond)
 		}
+		out[ev] = append(out[ev], time.Duration(us)*time.Microsecond)
 	}
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)

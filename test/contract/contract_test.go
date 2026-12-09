@@ -25,6 +25,8 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/amemiya02/agy-x/internal/sandbox"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")
@@ -62,12 +64,19 @@ type env struct {
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
-	e := &env{t: t, data: t.TempDir(), home: t.TempDir()}
+	e := &env{t: t, data: t.TempDir()}
+	// Resolved, as a real home and workspace are: macOS temp dirs sit
+	// behind the /var symlink, which would add "(resolves to ...)" to the
+	// hook reasons there and nowhere else.
 	ws, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
-	e.ws = ws
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.ws, e.home = ws, home
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not installed")
 	}
@@ -164,8 +173,16 @@ func (e *env) normalize(b []byte) string {
 		s = strings.ReplaceAll(s, r.from, r.to)
 	}
 	s = checkpointIDRE.ReplaceAllString(s, "$1<ckpt>")
+	if runtime.GOOS == "windows" {
+		// Native separators after a placeholder, so one golden serves all.
+		s = placeholderPathRE.ReplaceAllStringFunc(s, func(m string) string { return strings.ReplaceAll(m, `\\`, "/") })
+	}
 	return s
 }
+
+// placeholderPathRE matches a placeholder followed by JSON-escaped
+// backslash-separated path elements.
+var placeholderPathRE = regexp.MustCompile(`\$(?:WS|AGYX|DATA|HOME)(?:\\\\[^"\\\s]+)+`)
 
 var checkpointIDRE = regexp.MustCompile(`((?:checkpoint|ckpt)[ _-]?(?:id)?["=: ]+)[0-9a-f]{7,64}`)
 
@@ -234,6 +251,9 @@ func TestHookGolden(t *testing.T) {
 		// Wrapper command lines and path quoting differ on Windows; the
 		// Windows contract is covered by TestHookContractShapes.
 		t.Skip("golden hook outputs are recorded on POSIX")
+	}
+	if c := sandbox.Probe(); !c.Available {
+		t.Skipf("golden hook outputs record the sandboxed path; no usable sandbox here: %s", c.Detail)
 	}
 	e := newEnv(t)
 	conv := "contract-conv-0001"
@@ -412,7 +432,13 @@ func TestMCPToolResults(t *testing.T) {
 		t.Fatalf("x_policy_explain: %s", text(r))
 	}
 	sc, _ := json.Marshal(r.StructuredContent)
-	golden(t, "mcp/x_policy_explain.golden.json", pretty(t, e.normalize(sc)))
+	// Windows reads the line as PowerShell as well, which the analysis note
+	// says; -update cannot write that golden elsewhere, so it is kept by hand.
+	explainGolden := "mcp/x_policy_explain.golden.json"
+	if runtime.GOOS == "windows" {
+		explainGolden = "mcp/x_policy_explain.windows.golden.json"
+	}
+	golden(t, explainGolden, pretty(t, e.normalize(sc)))
 
 	r = call("x_review_scope", map[string]any{})
 	if r.IsError || !strings.Contains(text(r), "No changes") {

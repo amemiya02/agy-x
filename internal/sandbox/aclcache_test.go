@@ -54,7 +54,7 @@ func readACLCache(t *testing.T, p string) aclCacheFile {
 func TestEnsureACLs(t *testing.T) {
 	dir := t.TempDir()
 	cache := filepath.Join(dir, "state", "acl-cache.json")
-	sid := "S-1-15-3-1024-1-2-3-4-5-6-7-8"
+	sid := "S-1-5-21-1-2-3-4"
 	wants := []aclWant{
 		{Path: `C:\ws`, Kind: aclAllowWrite, Dir: true},
 		{Path: `C:\ws\.git\hooks`, Kind: aclDenyWrite, Dir: true},
@@ -196,12 +196,12 @@ func TestACLWants(t *testing.T) {
 }
 
 func TestCapabilitySID(t *testing.T) {
-	re := regexp.MustCompile(`^S-1-15-3-1024(-[0-9]+){8}$`)
+	re := regexp.MustCompile(`^S-1-5-21(-[0-9]+){4}$`)
 	a := capabilitySIDString("S-1-5-21-1-2-3-1001")
 	if !re.MatchString(a) {
 		t.Fatalf("malformed SID %s", a)
 	}
-	for _, part := range strings.Split(a, "-")[5:] {
+	for _, part := range strings.Split(a, "-")[4:] {
 		if v, err := strconv.ParseUint(part, 10, 32); err != nil || strconv.FormatUint(v, 10) != part {
 			t.Fatalf("sub-authority %q out of range", part)
 		}

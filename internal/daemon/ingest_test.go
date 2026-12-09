@@ -61,6 +61,9 @@ func TestRSSBytesCurrent(t *testing.T) {
 }
 
 func TestPeakRSSBytes(t *testing.T) {
+	// The current size first: the process may grow between the two reads,
+	// and a high-water mark read later covers an earlier size.
+	rss := rssBytes()
 	peak := peakRSSBytes()
 	if peak == 0 {
 		t.Skip("peak RSS not available on this platform")
@@ -68,7 +71,8 @@ func TestPeakRSSBytes(t *testing.T) {
 	if peak < 1<<20 || peak > 1<<40 {
 		t.Fatalf("peakRSSBytes = %d", peak)
 	}
-	if runtime.GOOS == "linux" && peak < rssBytes() {
-		t.Fatalf("VmHWM %d below VmRSS %d", peak, rssBytes())
+	// The kernel syncs per-thread RSS counters lazily, so allow a few pages.
+	if runtime.GOOS == "linux" && peak+256<<10 < rss {
+		t.Fatalf("VmHWM %d below VmRSS %d", peak, rss)
 	}
 }

@@ -9,11 +9,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/user"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"strings"
+	"sync"
 )
 
 const (
@@ -177,6 +176,25 @@ func (l *Layout) Endpoint() string {
 	return l.Socket
 }
 
+// VerifyEndpointDir checks that a Unix fallback socket directory outside
+// l.Run (when present) is a real directory owned by the current user with
+// private permissions, preventing socket hijacking in shared temp directories
+// before a client dials it. Missing fallback directories are allowed (Spawn
+// creates and checks them via ResolveIn).
+func (l *Layout) VerifyEndpointDir() error {
+	if l == nil || runtime.GOOS == "windows" || l.Socket == "" {
+		return nil
+	}
+	dir := filepath.Dir(l.Socket)
+	if dir == l.Run {
+		return nil
+	}
+	if _, err := os.Lstat(dir); errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	return ensurePrivateDir(dir)
+}
+
 // ensurePrivateDir refuses to use a shared temp directory owned by someone else
 // or readable by others (prevents socket hijacking via a pre-created dir).
 func ensurePrivateDir(dir string) error {
@@ -204,25 +222,32 @@ func WorkspaceState(root string) (string, error) {
 	return d, nil
 }
 
+var (
+	exePluginRootOnce sync.Once
+	exePluginRoot     string
+)
+
 // PluginRoot returns the plugin root directory: $PLUGIN_ROOT, else the
 // directory above the running executable's bin/ folder, else "".
 func PluginRoot() string {
 	if r := os.Getenv(EnvPluginRoot); r != "" {
 		return r
 	}
-	exe, err := os.Executable()
-	if err != nil {
-		return ""
-	}
-	exe, _ = filepath.EvalSymlinks(exe)
-	dir := filepath.Dir(exe)
-	if filepath.Base(dir) == "bin" {
-		root := filepath.Dir(dir)
-		if _, err := os.Stat(filepath.Join(root, ".antigravity-plugin", "plugin.json")); err == nil {
-			return root
+	exePluginRootOnce.Do(func() {
+		exe, err := os.Executable()
+		if err != nil {
+			return
 		}
-	}
-	return ""
+		exe, _ = filepath.EvalSymlinks(exe)
+		dir := filepath.Dir(exe)
+		if filepath.Base(dir) == "bin" {
+			root := filepath.Dir(dir)
+			if _, err := os.Stat(filepath.Join(root, ".antigravity-plugin", "plugin.json")); err == nil {
+				exePluginRoot = root
+			}
+		}
+	})
+	return exePluginRoot
 }
 
 // Executable returns the absolute, symlink-resolved path of the running binary.
@@ -303,11 +328,21 @@ var ErrNoWorkspace = errors.New("paths: no workspace root")
 // toplevel of cwd, else cwd itself.
 func WorkspaceRoot(workspaces []string, cwd string) (string, error) {
 	best := ""
+	first := ""
 	ccwd := cleanAbs(cwd)
-	for _, w := range workspaces {
-		w = cleanAbs(strings.TrimPrefix(w, "file://"))
+	for _, raw := range workspaces {
+		trimmed := strings.TrimPrefix(raw, "file://")
+		var w string
+		if trimmed == cwd && ccwd != "" {
+			w = ccwd
+		} else {
+			w = cleanAbs(trimmed)
+		}
 		if w == "" {
 			continue
+		}
+		if first == "" {
+			first = w
 		}
 		if ccwd != "" && IsWithin(w, ccwd) && len(w) > len(best) {
 			best = w
@@ -316,10 +351,8 @@ func WorkspaceRoot(workspaces []string, cwd string) (string, error) {
 	if best != "" {
 		return best, nil
 	}
-	for _, w := range workspaces {
-		if w = cleanAbs(strings.TrimPrefix(w, "file://")); w != "" {
-			return w, nil
-		}
+	if first != "" {
+		return first, nil
 	}
 	if ccwd != "" {
 		if top := findUp(ccwd, ".git"); top != "" {
@@ -380,20 +413,6 @@ func IsWithin(root, target string) bool {
 func shortHash(s string) string {
 	sum := sha256.Sum256([]byte(s))
 	return hex.EncodeToString(sum[:])[:16]
-}
-
-// currentUser names the account the endpoint belongs to. On POSIX the uid
-// is the identity: looking the account up costs every short-lived hook
-// process about 2 ms on macOS, where it goes through the directory service.
-// Windows has no uid, so the account's SID is used there.
-func currentUser() string {
-	if runtime.GOOS != "windows" {
-		return "uid:" + strconv.Itoa(os.Getuid())
-	}
-	if u, err := user.Current(); err == nil {
-		return u.Uid + ":" + u.Username
-	}
-	return "unknown"
 }
 
 func firstNonEmpty(v ...string) string {

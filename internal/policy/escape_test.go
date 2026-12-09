@@ -275,20 +275,31 @@ func TestEscapeTools(t *testing.T) {
 	}
 }
 
-// Benign look-alikes must not trip managed rules.
+// Benign look-alikes must not trip managed rules. PowerShell and cmd lines
+// (Windows) are also scanned as token streams, which do not tell a quoted
+// argument from code, so the quoted look-alikes are checked as POSIX only.
 func TestEscapeNoFalsePositives(t *testing.T) {
 	env := newEnv(t)
-	for _, l := range []string{
+	quoted := []string{"echo 'git push -f'", "git commit -m 'git push -f is dangerous'"}
+	lines := []string{
 		"git push", "git push origin main", "git push -u origin HEAD", "git push --tags", "git push --follow-tags",
-		"git push --no-force-with-lease", "git pull --force", "git fetch --prune", "echo 'git push -f'",
-		"grep -rn 'push --force' docs", "git commit -m 'git push -f is dangerous'", "cat .env.example", "ls .env",
+		"git push --no-force-with-lease", "git pull --force", "git fetch --prune",
+		"grep -rn 'push --force' docs", "cat .env.example", "ls .env",
 		"rm -rf build dist", "rm -rf ./node_modules", "find . -name '*.go'", "git clean -fdx -e .agy-x", "git clean -n -dx",
 		"curl -o out.json https://api.example.com/x", "kubectl get pods", "terraform plan", "npm run build",
 		"python3 -m http.server", "cat README.md | grep x", "echo ls > cmd.txt",
-	} {
-		r := env.cmd(l, config.ProfileDev)
-		if r.Decision != protocol.DecisionAllow {
-			t.Errorf("%q: got %s/%s (%s)", l, r.Decision, r.RuleID, r.Reason)
+	}
+	for _, d := range []dialect{dialectPOSIX, dialectPowerShell} {
+		env.e.an.primary = d
+		ls := lines
+		if d == dialectPOSIX {
+			ls = append(quoted, lines...)
+		}
+		for _, l := range ls {
+			r := env.cmd(l, config.ProfileDev)
+			if r.Decision != protocol.DecisionAllow {
+				t.Errorf("dialect %d: %q: got %s/%s (%s)", d, l, r.Decision, r.RuleID, r.Reason)
+			}
 		}
 	}
 }
@@ -319,6 +330,9 @@ func TestSelfTamperControlCLI(t *testing.T) {
 			expect(t, p+" "+l, env.cmd(l, p), deny, config.RuleSelfTamper)
 		}
 	}
+	// Only a POSIX parse tells that echo prints these words; PowerShell and
+	// cmd lines are also scanned as token streams.
+	env.e.an.primary = dialectPOSIX
 	for _, l := range []string{"agy-x ctl status", "agy-x version", "agy-x-helper ctl trust", "echo agy-x ctl trust"} {
 		if r := env.cmd(l, "dev"); r.RuleID == config.RuleSelfTamper {
 			t.Errorf("%q: unexpected %s", l, r.RuleID)

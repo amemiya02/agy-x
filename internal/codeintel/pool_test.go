@@ -990,7 +990,7 @@ func TestPoolRustAnalyzerFlavor(t *testing.T) {
 	if err := os.Mkdir(bin, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	ra := filepath.Join(bin, "rust-analyzer")
+	ra := filepath.Join(bin, "rust-analyzer"+exeSuffix())
 	if err := os.Symlink(testExe(t), ra); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
@@ -1141,7 +1141,7 @@ func TestPoolTypeScriptFlavorNeedsTrustedTSServer(t *testing.T) {
 	if err := os.Mkdir(bin, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	tsls := filepath.Join(bin, "typescript-language-server")
+	tsls := filepath.Join(bin, "typescript-language-server"+exeSuffix())
 	if err := os.Symlink(testExe(t), tsls); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}

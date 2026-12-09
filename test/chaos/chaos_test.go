@@ -24,6 +24,7 @@ import (
 
 	"github.com/amemiya02/agy-x/internal/proc"
 	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/sandbox"
 )
 
 var agyx string
@@ -335,7 +336,11 @@ func TestDamagedDatabaseDoesNotBlockTheDaemon(t *testing.T) {
 	}
 	e.ctl("profile", "strict") // would deny everything if the daemon could not start
 	out, _ := e.preTool("ls")
-	if out.Decision == protocol.DecisionDeny {
+	// Where strict denies every command anyway (no usable sandbox, or one
+	// that cannot cut the network, as on Windows), only a denial for a
+	// daemon that is down says it did not start.
+	sandboxed := sandbox.Probe()
+	if out.Decision == protocol.DecisionDeny && ((sandboxed.Available && sandboxed.Network) || strings.Contains(out.Reason, "daemon unavailable")) {
 		t.Fatalf("strict denied a harmless command: %s", out.Reason)
 	}
 	e.waitPID(0)

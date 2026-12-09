@@ -3,6 +3,7 @@ package policy
 import (
 	"fmt"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -520,7 +521,8 @@ func (ev *evaluation) managedStage() {
 			}
 		}
 		if len(r.paths) > 0 {
-			if p, ok := ev.pathRuleMatch(r, pathForms(), pathsList); ok {
+			forms := pathForms() // sets pathsList
+			if p, ok := ev.pathRuleMatch(r, forms, pathsList); ok {
 				add(r, r.decision, "path "+p+" matches "+r.id)
 				continue
 			}
@@ -552,8 +554,36 @@ func (ev *evaluation) managedStage() {
 	}
 }
 
-// allPaths returns the subject paths plus symlink-resolved glob expansions.
-func (ev *evaluation) allPaths() []string { return ev.subj.Paths }
+// allPaths returns the paths managed path rules are matched against: the
+// subject paths plus the operands of the restrict-only POSIX reading of a
+// PowerShell or cmd line, which the subject leaves out. Managed rules only
+// restrict, so that reading counts for them as it does for command rules.
+func (ev *evaluation) allPaths() []string {
+	a := ev.a
+	if a == nil || !a.hasAlt {
+		return ev.subj.Paths
+	}
+	out := append([]string(nil), ev.subj.Paths...)
+	home := ev.pc.home
+	for _, c := range a.cmds[a.altFrom:] {
+		for _, op := range c.operands {
+			for _, raw := range operandPaths(op, ev.cwds, home) {
+				p := cleanAbs(ev.subj.Cwd, uriPath(raw), home)
+				if p == "" || containsStr(out, p) {
+					continue
+				}
+				if len(out) >= 2*maxSubjectPaths {
+					return out
+				}
+				if _, ok := ev.raw[p]; !ok {
+					ev.raw[p] = raw
+				}
+				out = append(out, p)
+			}
+		}
+	}
+	return out
+}
 
 func (ev *evaluation) pathRuleMatch(r *crule, pfs []*pathForms, list []string) (string, bool) {
 	for i, pf := range pfs {
@@ -882,9 +912,22 @@ func (ev *evaluation) userStage() {
 		}
 		return v
 	}
+	// A restrict-only command that repeats a real one (as the POSIX reading
+	// of a PowerShell line mostly does) matches only the restrictive rules
+	// the real one matches; it is left to the real one, where a more
+	// specific allow rule wins as usual.
+	realCmds := map[string]bool{}
+	for _, c := range ev.a.cmds {
+		if !c.restrictOnly {
+			realCmds[matchKey(c)] = true
+		}
+	}
 	var winners []*crule
 	uncovered := 0
 	for _, c := range ev.a.cmds {
+		if c.restrictOnly && realCmds[matchKey(c)] {
+			continue
+		}
 		cands := append([]*crule(nil), line...)
 		for ri, r := range e.user {
 			if len(r.cmds) == 0 || !ev.userRuleApplies(r) {
@@ -935,6 +978,32 @@ func (ev *evaluation) userStage() {
 	}
 	ev.user = ev.ruleOutcome(top, top.decision, "", "user")
 	ev.step("user", top.id, top.decision, "most specific matching user rule")
+}
+
+// matchKey identifies what matchCmdRestrictive sees of a command. Each view
+// is "[" count ";" and each word "len:" word, so the key decodes one way:
+// no word, whatever bytes it holds, can make two different commands share
+// it.
+func matchKey(c *cmdInfo) string {
+	var b strings.Builder
+	part := func(s string) {
+		b.WriteString(strconv.Itoa(len(s)))
+		b.WriteByte(':')
+		b.WriteString(s)
+	}
+	if c.dynProg {
+		b.WriteByte('d')
+		part(c.progPat)
+	}
+	for _, v := range append([][]string{c.argv}, c.views...) {
+		b.WriteByte('[')
+		b.WriteString(strconv.Itoa(len(v)))
+		b.WriteByte(';')
+		for _, w := range v {
+			part(w)
+		}
+	}
+	return b.String()
 }
 
 func pickBest(cands []*crule) *crule {

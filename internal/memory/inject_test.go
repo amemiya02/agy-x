@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -44,7 +45,7 @@ func TestInjectRankingAndScoping(t *testing.T) {
 	pnpm := e.remember(ws, KindPreference, "Use pnpm, not npm.", "")
 	e.remember(ws, KindFact, "The marketing site deploys from the gh-pages branch.", "")
 	global := e.remember("", KindPreference, "Answer in English.", "")
-	e.remember("/work/other", KindPreference, "Other workspace preference about database locks.", "")
+	e.remember(absPath("/work/other"), KindPreference, "Other workspace preference about database locks.", "")
 
 	mems, text, md := e.inject(InjectQuery{ConversationID: "c1", Workspace: ws, Cwd: ws,
 		Query: "the tests fail because the database is locked", Files: []string{"internal/store/store.go"}})
@@ -95,12 +96,12 @@ func TestInjectScopeMatch(t *testing.T) {
 	if got := ids(mems); len(got) != 3 || got[0] != api.ID || got[1] != root.ID || got[2] != web.ID {
 		t.Fatalf("file scope order = %v (api=%d root=%d web=%d)", got, api.ID, root.ID, web.ID)
 	}
-	mems, _, _ = e.inject(InjectQuery{ConversationID: "b", Workspace: ws, Cwd: ws + "/web/src/components"})
+	mems, _, _ = e.inject(InjectQuery{ConversationID: "b", Workspace: ws, Cwd: filepath.Join(ws, "web", "src", "components")})
 	if got := ids(mems); got[0] != web.ID {
 		t.Fatalf("cwd scope order = %v", got)
 	}
 	// A cwd outside the workspace (bound worktree) is neutral.
-	mems, _, _ = e.inject(InjectQuery{ConversationID: "c", Workspace: ws, Cwd: "/elsewhere/worktrees/feature"})
+	mems, _, _ = e.inject(InjectQuery{ConversationID: "c", Workspace: ws, Cwd: absPath("/elsewhere/worktrees/feature")})
 	if got := ids(mems); got[0] != root.ID {
 		t.Fatalf("outside cwd order = %v", got)
 	}

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,11 +16,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amemiya02/agy-x/internal/config"
 	"github.com/amemiya02/agy-x/internal/ipc"
 	"github.com/amemiya02/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/policy"
 	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/sandbox"
 	"github.com/amemiya02/agy-x/internal/state"
 	"github.com/amemiya02/agy-x/internal/store"
+	"github.com/amemiya02/agy-x/internal/vcs"
 )
 
 // harness runs a daemon in-process against a private data dir.
@@ -233,11 +238,18 @@ func TestPreToolUsePolicy(t *testing.T) {
 		t.Fatalf("force push: %+v", out)
 	}
 	out = h.preTool(runCmd("t2", "ls -la", conv, ws))
-	if out.Decision != protocol.DecisionAllow || out.Overwrite == nil {
-		t.Fatalf("ls should be allowed and sandbox-wrapped in dev: %+v", out)
-	}
-	if cl, _ := out.Overwrite["CommandLine"].(string); !strings.Contains(cl, " sbx ") {
-		t.Fatalf("overwrite does not wrap: %q", cl)
+	if c := sandbox.Probe(); !c.Available {
+		// Dev fails open by asking where no sandbox is usable (Windows).
+		if out.Decision != protocol.DecisionAsk || out.Overwrite != nil {
+			t.Fatalf("ls without a usable sandbox (%s) should ask in dev: %+v", c.Detail, out)
+		}
+	} else {
+		if out.Decision != protocol.DecisionAllow || out.Overwrite == nil {
+			t.Fatalf("ls should be allowed and sandbox-wrapped in dev: %+v", out)
+		}
+		if cl, _ := out.Overwrite["CommandLine"].(string); !strings.Contains(cl, " sbx ") {
+			t.Fatalf("overwrite does not wrap: %q", cl)
+		}
 	}
 	out = h.preTool(protocol.HookInput{ConversationID: conv, WorkspacePaths: []string{ws},
 		ToolCall: &protocol.ToolCall{ID: "t3", Name: "view_file", Args: map[string]any{"AbsolutePath": filepath.Join(ws, ".env")}}})
@@ -296,6 +308,9 @@ func TestProfileHotSwitch(t *testing.T) {
 }
 
 func TestEscalationLoop(t *testing.T) {
+	if c := sandbox.Probe(); !c.Available {
+		t.Skipf("escalation starts from a sandboxed run; no usable sandbox here: %s", c.Detail)
+	}
 	ws := newRepo(t)
 	h := startDaemon(t, Options{IdleExit: -1})
 	conv := "c-esc"
@@ -591,5 +606,75 @@ func TestDatabaseDamagedPastItsSchemaIsQuarantined(t *testing.T) {
 	alerts, _ := state.Alerts(l.State, 10)
 	if len(alerts) == 0 || !strings.Contains(alerts[len(alerts)-1].Message, "the database was damaged") {
 		t.Fatalf("no alert: %+v", alerts)
+	}
+}
+
+// Regression test: a ClassWrite PreToolUse with an in-flight turn checkpoint
+// must wait for turnCkpt at most once (not once inside capturePreWrite and
+// again in onPreToolUse, which doubled the wait past PreToolUse's budget).
+func TestPreToolUseWriteWaitsForTurnCheckpointAtMostOnce(t *testing.T) {
+	g, err := vcs.FindGit()
+	if err != nil {
+		t.Skip("git not installed")
+	}
+	ws := newRepo(t)
+	target := filepath.Join(ws, "README.md")
+	data := t.TempDir()
+	t.Setenv(paths.EnvDataDir, data)
+	t.Setenv("AGYX_CONFIG", filepath.Join(data, "none.toml"))
+	t.Setenv("HOME", t.TempDir())
+	l, err := paths.ResolveIn(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := store.Open(context.Background(), l.DB, store.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+
+	const wait = 250 * time.Millisecond
+	d := &Daemon{
+		layout:         l,
+		log:            slog.New(slog.DiscardHandler),
+		store:          st,
+		cfgs:           config.NewCache(),
+		convs:          newRegistry(),
+		checkpointWait: wait,
+		sub: subsystems{
+			git:           g,
+			engines:       map[string]*policy.Engine{},
+			shadows:       map[string]*vcs.Shadow{},
+			shadowBackoff: map[string]time.Time{},
+		},
+	}
+	d.profiles = newProfiles(d)
+	// Open the shadow repo once before timing so git init is not in the bound.
+	if d.shadow(context.Background(), ws) == nil {
+		t.Fatal("shadow unavailable")
+	}
+	in := &protocol.HookInput{
+		ConversationID: "c-wait-once",
+		WorkspacePaths: []string{ws},
+		Cwd:            ws,
+		ToolCall: &protocol.ToolCall{
+			ID:   "t-write",
+			Name: "replace_file_content",
+			Args: map[string]any{"TargetFile": target},
+		},
+	}
+	c, _ := d.convs.observe(in, protocol.EventPreToolUse, ws)
+	blocked := make(chan struct{})
+	defer close(blocked)
+	d.convs.update(c.ID, func(cv *conversation) { cv.turnCkpt = blocked })
+
+	start := time.Now()
+	d.onPreToolUse(context.Background(), in, c, ws)
+	took := time.Since(start)
+	if took < wait-30*time.Millisecond {
+		t.Fatalf("did not wait for the in-flight checkpoint: %v (want ~%v)", took, wait)
+	}
+	if took >= wait*2-50*time.Millisecond {
+		t.Fatalf("waited %v for an in-flight checkpoint (bound ~%v; double wait?)", took, wait)
 	}
 }

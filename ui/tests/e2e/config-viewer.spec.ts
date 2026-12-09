@@ -49,11 +49,7 @@ async function discard(hp: HostPage) {
   await ui.getByTestId("action-discard").click();
   await ui.getByTestId("action-discard-confirm").click();
   await expect(ui.getByTestId("pending-edits")).toContainText("No pending edits");
-  await expect
-    .poll(async () =>
-      (await hp.events("call-done")).some((e) => e.detail.name === "app_ui_state" && String(e.detail.args.key).startsWith("config-viewer:draft:") && !e.detail.isError && !e.detail.args.value?.v),
-    )
-    .toBe(true);
+  await hp.waitPersistedPrefix("draft:", (v) => !v);
 }
 
 test("a gate edit is staged, diffed, validated and saved with the base hash", async ({ hp }) => {
@@ -200,6 +196,9 @@ test("raw text is validated but cannot be saved", async ({ hp }) => {
   await ui.getByTestId("action-discard-raw-confirm").click();
   await expect(ui.getByTestId("action-edit-raw")).toBeVisible();
   await ui.getByTestId("tab-visual").click();
+  // The raw text is written after the typing debounce, which settled() does
+  // not see; a draft left behind opens the next test read-only.
+  await hp.waitPersistedPrefix("raw:", (v) => !v);
   await hp.settled();
 });
 

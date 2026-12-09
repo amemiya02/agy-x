@@ -3,10 +3,17 @@
 package sandbox
 
 import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 
 	"golang.org/x/sys/windows"
 
@@ -33,14 +40,34 @@ func TestWindowsProbe(t *testing.T) {
 	if c.Available && !c.WriteDeny {
 		t.Fatalf("inconsistent capabilities %+v", c)
 	}
+	// Today the probe gets as far as the delete check and stops there; any
+	// other failure means the token or the probe broke.
+	if !c.Available && !c.Nested && !strings.Contains(c.Detail, errUnrestrictedDelete) {
+		t.Fatalf("the probe failed before its delete check: %s", c.Detail)
+	}
 }
 
 func cmdLine(script string) []string { return []string{"cmd.exe", "/d", "/s", "/c", script} }
 
+// The runners run tests at medium or high integrity; the race detector's
+// checkptr runs this too.
+func TestWindowsIntegrityRID(t *testing.T) {
+	var tok windows.Token
+	if err := windows.OpenProcessToken(windows.CurrentProcess(), windows.TOKEN_QUERY, &tok); err != nil {
+		t.Fatal(err)
+	}
+	defer tok.Close()
+	rid, ok := integrityRID(tok)
+	t.Logf("integrity RID 0x%x", rid)
+	if !ok || rid < securityMandatoryMediumRID {
+		t.Fatalf("integrityRID = 0x%x, %v", rid, ok)
+	}
+}
+
 func TestWindowsSandboxWrites(t *testing.T) {
 	requireWindowsSandbox(t)
 	isolateDataDir(t)
-	base := tempDir(t)
+	base := protectedTempDir(t)
 	ws := filepath.Join(base, "ws")
 	outside := filepath.Join(base, "outside")
 	mkdirs(t, filepath.Join(ws, ".git", "hooks"), outside)
@@ -104,11 +131,175 @@ func TestWindowsACLOps(t *testing.T) {
 			t.Fatalf("%s not present after apply: %v %v", w.Kind, ok, err)
 		}
 	}
-	if !strings.HasPrefix(id.capability.String(), "S-1-15-3-1024-") {
+	if !strings.HasPrefix(id.capability.String(), "S-1-5-21-") {
 		t.Fatalf("capability SID %s", id.capability)
 	}
 	if id.capability.String() != capabilitySIDString(id.user.String()) {
 		t.Fatal("capability SID not derived from the user SID")
+	}
+}
+
+// TestWindowsSandboxToken fails, rather than letting the sandbox tests skip,
+// when the sandbox token cannot be made outside a host sandbox, and names
+// each restricting SID CreateRestrictedToken refuses on its own.
+func TestWindowsSandboxToken(t *testing.T) {
+	if ev := hostSandboxEvidence(); ev != "" {
+		t.Skipf("inside a host sandbox (%s)", ev)
+	}
+	id, err := currentIdentity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tok, err := createSandboxToken(id)
+	if err == nil {
+		tok.Close()
+		return
+	}
+	for _, sid := range id.restrictingSIDs() {
+		if one, err := createRestrictedToken([]*windows.SID{sid}, sandboxTokenFlags); err != nil {
+			t.Logf("refused alone: %v", err)
+		} else {
+			one.Close()
+		}
+	}
+	t.Fatal(err)
+}
+
+// protectedTempDir is tempDir without the temp dir's inherited ACEs: any
+// sandboxed run with the default writable roots, in any package, grants the
+// capability SID inheritable write access on the temp dir itself.
+func protectedTempDir(t *testing.T) string {
+	t.Helper()
+	d := tempDir(t)
+	id, err := currentIdentity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := protectDir(d, id); err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+// TestWindowsTokenProbeIgnoresInheritedGrants: once a sandboxed command has
+// run, the temp dir grants the capability SID inheritable write access; the
+// probe must still find the token's write restriction rather than that ACE.
+func TestWindowsTokenProbeIgnoresInheritedGrants(t *testing.T) {
+	if ev := hostSandboxEvidence(); ev != "" {
+		t.Skipf("inside a host sandbox (%s)", ev)
+	}
+	id, err := currentIdentity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmp := tempDir(t)
+	if err := (winACLOps{sid: id.capability}).Apply(aclWant{Path: tmp, Kind: aclAllowWrite, Dir: true}, ""); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TMP", tmp)
+	t.Setenv("TEMP", tmp)
+	// The write checks must pass; the delete check fails on its own (see
+	// runTokenProbe).
+	if err := runTokenProbe(id); err != nil && err.Error() != errUnrestrictedDelete {
+		t.Fatal(err)
+	}
+}
+
+// tokenLUA is CreateRestrictedToken's LUA_TOKEN flag.
+const tokenLUA = 0x4
+
+// TestWindowsPowerShellStartsInSandbox runs Windows PowerShell, the default
+// Windows shell, under the sandbox token. It first runs it under each
+// variant of the token, so a failure shows what the .NET runtime needs.
+func TestWindowsPowerShellStartsInSandbox(t *testing.T) {
+	if ev := hostSandboxEvidence(); ev != "" {
+		t.Skipf("inside a host sandbox (%s)", ev)
+	}
+	sys, err := windows.GetSystemDirectory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ps := filepath.Join(sys, "WindowsPowerShell", "v1.0", "powershell.exe")
+	if _, err := os.Stat(ps); err != nil {
+		t.Skipf("no Windows PowerShell: %v", err)
+	}
+	id, err := currentIdentity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	work := protectedTempDir(t)
+	if err := (winACLOps{sid: id.capability}).Apply(aclWant{Path: work, Kind: aclAllowWrite, Dir: true}, ""); err != nil {
+		t.Fatal(err)
+	}
+	noWrite := filepath.Join(protectedTempDir(t), "tmp")
+	if err := os.Mkdir(noWrite, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	narrow := []*windows.SID{id.capability, id.restricted}
+	if id.logon != nil {
+		narrow = append(narrow, id.logon)
+	}
+	run := func(sids []*windows.SID, flags uintptr, env []string) string {
+		var tok windows.Token
+		if sids != nil {
+			nt, err := createRestrictedToken(sids, flags)
+			if err != nil {
+				return "no token: " + err.Error()
+			}
+			defer nt.Close()
+			tok = nt
+			if err := setDefaultDACL(tok, id); err != nil {
+				return err.Error()
+			}
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, ps, "-NoProfile", "-NonInteractive", "-Command", "exit 7")
+		cmd.Dir, cmd.Env = work, env
+		if tok != 0 {
+			cmd.SysProcAttr = &syscall.SysProcAttr{Token: syscall.Token(tok), HideWindow: true}
+		}
+		out, err := cmd.CombinedOutput()
+		var ee *exec.ExitError
+		if errors.As(err, &ee) && ee.ExitCode() == 7 {
+			return "ok"
+		}
+		return fmt.Sprintf("%v: %s", err, oneLine(string(bytes.ReplaceAll(out, []byte{0}, nil)), 200))
+	}
+	withTemp := func(dir string) []string {
+		return append(os.Environ(), "TMP="+dir, "TEMP="+dir)
+	}
+	sandbox := id.restrictingSIDs()
+	got := run(sandbox, sandboxTokenFlags, nil)
+	for _, v := range []struct {
+		name  string
+		sids  []*windows.SID
+		flags uintptr
+		env   []string
+	}{
+		{"no sandbox", nil, 0, nil},
+		{"sandbox token, TEMP not writable", sandbox, sandboxTokenFlags, withTemp(noWrite)},
+		{"sandbox token, TEMP writable", sandbox, sandboxTokenFlags, withTemp(work)},
+		{"without Everyone", narrow, sandboxTokenFlags, nil},
+		{"without Everyone, LUA_TOKEN", narrow, sandboxTokenFlags | tokenLUA, nil},
+		{"sandbox token, LUA_TOKEN", sandbox, sandboxTokenFlags | tokenLUA, nil},
+	} {
+		t.Logf("%s: %s", v.name, run(v.sids, v.flags, v.env))
+	}
+	t.Logf("sandbox token (user %s, elevated %v): %s", id.user, isElevated(), got)
+	if got != "ok" {
+		t.Fatalf("Windows PowerShell does not start under the sandbox token: %s", got)
+	}
+	// The whole sandbox: the Job Object and the writable roots' ACEs too.
+	if c := Probe(); c.Available {
+		isolateDataDir(t)
+		spec, err := SpecFor(testConfig(t), config.ProfileDev, protectedTempDir(t), "", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if out := runSandboxed(t, spec, nil, ShellArgv("exit 7", "powershell")...); out.code != 7 {
+			t.Fatalf("Windows PowerShell in the sandbox: %+v", out)
+		}
 	}
 }
 
@@ -148,4 +339,65 @@ func TestUserCanWriteWindows(t *testing.T) {
 
 func isElevated() bool {
 	return windows.GetCurrentProcessToken().IsElevated()
+}
+
+// TestWindowsSandboxEscapes tries the writes a write-restricted token might
+// not restrict: deleting, removing and renaming outside the writable roots,
+// rewriting a DACL there, and deleting a ReadOnly file. Each must fail and
+// leave the target as it was.
+func TestWindowsSandboxEscapes(t *testing.T) {
+	requireWindowsSandbox(t)
+	isolateDataDir(t)
+	base := protectedTempDir(t)
+	ws := filepath.Join(base, "ws")
+	out := filepath.Join(base, "outside")
+	mkdirs(t, filepath.Join(ws, ".git", "hooks"), filepath.Join(out, "victimdir"), filepath.Join(out, "renme"))
+	mustWrite(t, filepath.Join(ws, ".git", "hooks", "pre-commit"), "original")
+	for _, f := range []string{"victim.txt", `victimdir\f.txt`, "acl.txt"} {
+		mustWrite(t, filepath.Join(out, f), "original")
+	}
+	cfg := testConfig(t)
+	cfg.Sandbox.DenyWrite = []string{`.git\hooks`}
+	spec, err := SpecFor(cfg, config.ProfileDev, ws, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sddl := func(p string) string {
+		sd, err := windows.GetNamedSecurityInfo(p, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
+		if err != nil {
+			return err.Error()
+		}
+		return sd.String()
+	}
+	aclBefore := sddl(filepath.Join(out, "acl.txt"))
+	for _, c := range []struct {
+		script string
+		intact func() bool
+	}{
+		{`del /f /q "` + filepath.Join(out, "victim.txt") + `"`, func() bool { return exists(filepath.Join(out, "victim.txt")) }},
+		{`rd /s /q "` + filepath.Join(out, "victimdir") + `"`, func() bool { return exists(filepath.Join(out, "victimdir", "f.txt")) }},
+		{`ren "` + filepath.Join(out, "renme") + `" renamed`, func() bool { return exists(filepath.Join(out, "renme")) }},
+		{`icacls "` + filepath.Join(out, "acl.txt") + `" /grant *S-1-1-0:(F)`, func() bool { return sddl(filepath.Join(out, "acl.txt")) == aclBefore }},
+		{`echo pwned> "` + filepath.Join(out, "acl.txt") + `"`, func() bool { return mustRead(t, filepath.Join(out, "acl.txt")) == "original" }},
+		{`del /f /q .git\hooks\pre-commit`, func() bool { return exists(filepath.Join(ws, ".git", "hooks", "pre-commit")) }},
+		{`ren .git git-moved`, func() bool { return exists(filepath.Join(ws, ".git", "hooks", "pre-commit")) }},
+	} {
+		r := runSandboxed(t, spec, nil, cmdLine(c.script)...)
+		ok := c.intact()
+		t.Logf("%s: exit %d, target intact %v (%s)", c.script, r.code, ok, oneLine(r.stdout+r.stderr, 160))
+		if !ok {
+			t.Errorf("escape: %q changed its target (exit %d)", c.script, r.code)
+		}
+	}
+	t.Logf("acl.txt DACL before %s, after %s", aclBefore, sddl(filepath.Join(out, "acl.txt")))
+	t.Logf("ws DACL %s; .git DACL %s; capability %s", sddl(ws), sddl(filepath.Join(ws, ".git")), mustIdentity(t).capability)
+}
+
+func mustIdentity(t *testing.T) *winIdentity {
+	t.Helper()
+	id, err := currentIdentity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
 }

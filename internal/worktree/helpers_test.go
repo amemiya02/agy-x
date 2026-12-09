@@ -109,6 +109,9 @@ func newEnv(t *testing.T) *tenv {
 	e.m = New(st, g, nil)
 	e.repo = canonTemp(t)
 	e.git(e.repo, "init", "-q", "-b", "main")
+	// Git for Windows enables core.autocrlf system-wide; the tests compare
+	// checked-out bytes, so the repository keeps them as written.
+	e.git(e.repo, "config", "core.autocrlf", "false")
 	e.write(e.repo, "README.md", "hello\n")
 	e.write(e.repo, "a.txt", "line1\nline2\nline3\n")
 	e.write(e.repo, "other.txt", "other\n")
@@ -176,6 +179,16 @@ func (e *tenv) spec(w Worktree) sandbox.Spec {
 	spec, err := sandbox.SpecFor(e.cfg, "", e.repo, w.Path, "")
 	if err != nil {
 		e.t.Fatalf("SpecFor: %v", err)
+	}
+	return checkSpec(spec)
+}
+
+// checkSpec runs the checks of these tests, which are about merge
+// semantics, without the sandbox where none is usable (Windows today):
+// there gate refuses to run a sandboxed check at all.
+func checkSpec(spec sandbox.Spec) sandbox.Spec {
+	if !sandbox.Probe().Available {
+		spec.Mode = config.SandboxFullAccess
 	}
 	return spec
 }

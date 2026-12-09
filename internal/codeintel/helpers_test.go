@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -31,6 +32,15 @@ func testExe(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return exe
+}
+
+// exeSuffix is the extension a link to testExe needs to be runnable: Windows
+// starts only files with a PATHEXT extension.
+func exeSuffix() string {
+	if runtime.GOOS == "windows" {
+		return ".exe"
+	}
+	return ""
 }
 
 // fakeHarness is a workspace plus a fake language server configuration whose

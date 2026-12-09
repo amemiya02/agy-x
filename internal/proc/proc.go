@@ -107,9 +107,11 @@ func (g *Group) Close() error {
 	return err
 }
 
-// Detach configures cmd to outlive its parent: new session, no controlling
-// terminal, own process group (daemon auto-spawn).
-func Detach(cmd *exec.Cmd) { detach(cmd) }
+// StartDetached starts a command made by newCmd so that it outlives its
+// parent: new session, no controlling terminal, own process group (daemon
+// auto-spawn). newCmd may be called more than once: an exec.Cmd cannot be
+// started again after a failed Start.
+func StartDetached(newCmd func() *exec.Cmd) (*exec.Cmd, error) { return startDetached(newCmd) }
 
 // Alive reports whether a process with pid exists.
 func Alive(pid int) bool {

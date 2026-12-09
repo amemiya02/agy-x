@@ -30,7 +30,7 @@ type CheckResult struct {
     ExitCode      int
     Duration      time.Duration
     Status        string // pass | fail | skipped | error | timeout
-    Reason        string // skip/error reason (missing tool exit 127, require_file absent, sandbox denial)
+    Reason        string // skip/error reason (the shell naming the check's program as not found, require_file absent, sandbox denial)
     Output        string // textutil.ErrorLines of combined output, ≤ 4 KiB per check
 }
 type Result struct {
@@ -46,7 +46,7 @@ type Result struct {
 // {files} (shell-quoted, root-relative), {dirs}, {packages} (Go: ./dir/...
 // deduped per module), {root}; runs them concurrently (≤ GOMAXPROCS/2, min 1)
 // via sandbox.Command(ShellArgv(...)) in a process group with per-check and
-// overall timeouts (tree kill); exit 127 / "command not found" → skipped;
+// overall timeouts (tree kill); the shell's "command not found" for the check's own program → skipped;
 // a failure sandbox.Classify attributes to the sandbox → error (not fail).
 func Run(ctx context.Context, in Input) (Result, error)
 

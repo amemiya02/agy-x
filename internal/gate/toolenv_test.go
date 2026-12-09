@@ -3,6 +3,7 @@ package gate
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -26,6 +27,12 @@ func TestPrepareToolEnvWritableOrRedirect(t *testing.T) {
 	tmp := tempRoot(t)
 	base := []string{"PATH=/usr/bin:/bin", "TMPDIR=" + tmp, "GOCACHE=" + filepath.Join(cache, "go-build"),
 		"XDG_CACHE_HOME=" + cache, "npm_config_cache=" + filepath.Join(cache, "npm"), "HOME=" + root}
+	// Windows tools take their temp dir from TMP and TEMP, not TMPDIR.
+	tmpVars := []string{"TMPDIR", "GOTMPDIR"}
+	if runtime.GOOS == "windows" {
+		base = append(base, "TMP="+tmp, "TEMP="+tmp)
+		tmpVars = []string{"TMP", "TEMP", "GOTMPDIR"}
+	}
 
 	// Everything already writable: nothing is redirected, the spec is unchanged.
 	spec := sandbox.Spec{Mode: config.SandboxWorkspaceWrite, Workspace: root, WritableRoots: []string{root, cache, tmp}, Env: base}
@@ -48,14 +55,14 @@ func TestPrepareToolEnvWritableOrRedirect(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer te.cleanup()
-	want := []string{"GOCACHE", "TMPDIR", "XDG_CACHE_HOME", "npm_config_cache"}
+	want := []string{"GOCACHE", tmpVars[0], "XDG_CACHE_HOME", "npm_config_cache"}
 	if strings.Join(te.redirected, ",") != strings.Join(want, ",") {
 		t.Fatalf("redirected %v want %v", te.redirected, want)
 	}
 	if len(te.spec.WritableRoots) != 2 || te.spec.WritableRoots[1] != te.gateDir {
 		t.Fatalf("roots %v", te.spec.WritableRoots)
 	}
-	for _, k := range []string{"GOCACHE", "XDG_CACHE_HOME", "npm_config_cache", "TMPDIR", "GOTMPDIR"} {
+	for _, k := range append([]string{"GOCACHE", "XDG_CACHE_HOME", "npm_config_cache"}, tmpVars...) {
 		v, ok := envValue(te.spec.Env, k)
 		if !ok || !within(te.gateDir, canonicalLoose(v)) {
 			t.Fatalf("%s=%q not inside %s", k, v, te.gateDir)
@@ -64,8 +71,8 @@ func TestPrepareToolEnvWritableOrRedirect(t *testing.T) {
 			t.Fatalf("%s=%s does not exist", k, v)
 		}
 	}
-	if v, _ := envValue(te.spec.Env, "TMPDIR"); v != te.tmpDir {
-		t.Fatalf("TMPDIR %s vs %s", v, te.tmpDir)
+	if v, _ := envValue(te.spec.Env, tmpVars[0]); v != te.tmpDir {
+		t.Fatalf("%s %s vs %s", tmpVars[0], v, te.tmpDir)
 	}
 	if _, ok := envValue(te.spec.Env, "CARGO_TARGET_DIR"); ok {
 		t.Fatal("target/ is writable inside the workspace; CARGO_TARGET_DIR must stay unset")

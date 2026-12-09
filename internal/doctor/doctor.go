@@ -730,7 +730,7 @@ func checkSandbox(ctx context.Context, e *env, _ bool) Check {
 			Hint: sandboxHint()}
 	}
 	if needs {
-		return Check{Status: Warn, Detail: detail + "; profile " + name + " runs commands unsandboxed (fail open)", Hint: sandboxHint()}
+		return Check{Status: Warn, Detail: detail + "; profile " + name + " asks before each command and runs it unsandboxed once approved (fail open)", Hint: sandboxHint()}
 	}
 	return Check{Status: OK, Detail: detail + "; profile " + name + " does not use it"}
 }
@@ -742,7 +742,7 @@ func sandboxHint() string {
 	case "darwin":
 		return "sandbox-exec must be available (/usr/bin/sandbox-exec)"
 	case "windows":
-		return "restricted tokens and job objects need a normal (non-sandboxed) user session"
+		return "agy-x has no usable sandbox on Windows yet (a restricted token cannot stop deletes); dev asks before each command, strict denies"
 	}
 	return "this OS has no supported sandbox; use the dev profile"
 }

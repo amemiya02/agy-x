@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"testing"
 	"time"
@@ -15,6 +16,16 @@ import (
 	"github.com/amemiya02/agy-x/internal/transcript"
 	"github.com/amemiya02/agy-x/internal/vcs"
 )
+
+// absPath makes a slash path absolute on this platform: /work/proj stays as
+// it is on POSIX and is C:\work\proj on Windows, where a path without a drive
+// is not absolute.
+func absPath(p string) string {
+	if runtime.GOOS == "windows" {
+		return `C:` + filepath.FromSlash(p)
+	}
+	return p
+}
 
 // --- transcript fixtures --------------------------------------------------------
 

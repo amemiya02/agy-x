@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
+	"path"
 	"strings"
 
 	"github.com/amemiya02/agy-x/internal/config"
@@ -101,8 +101,8 @@ func landlockPolicyFor(spec Spec, sshAuthSock string) landlockPolicy {
 	p.UnixDirs = []string{"/run/nscd", "/var/run/nscd"}
 	if spec.Network {
 		p.UnixDirs = append(p.UnixDirs, "/run/systemd/resolve")
-		if sshAuthSock != "" && filepath.IsAbs(sshAuthSock) {
-			p.UnixDirs = append(p.UnixDirs, filepath.Dir(filepath.Clean(sshAuthSock)))
+		if sshAuthSock != "" && path.IsAbs(sshAuthSock) {
+			p.UnixDirs = append(p.UnixDirs, path.Dir(path.Clean(sshAuthSock)))
 		}
 	}
 	return p
@@ -128,7 +128,7 @@ func decodeLandlockPolicy(s string) (landlockPolicy, error) {
 	}
 	for _, group := range [][]string{p.ReadWrite, p.UnixDirs} {
 		for _, d := range group {
-			if !filepath.IsAbs(d) || strings.ContainsRune(d, 0) {
+			if !path.IsAbs(d) || strings.ContainsRune(d, 0) {
 				return p, fmt.Errorf("landlock policy: invalid path %q", d)
 			}
 		}

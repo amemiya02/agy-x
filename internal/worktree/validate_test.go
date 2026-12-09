@@ -29,7 +29,15 @@ func TestValidateName(t *testing.T) {
 }
 
 func TestCleanRelPath(t *testing.T) {
-	root := filepath.Join(string(filepath.Separator)+"repo", "wt")
+	// Abs adds the current drive on Windows, where \repo is not absolute.
+	root, err := filepath.Abs(filepath.FromSlash("/repo/wt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	elsewhere, err := filepath.Abs(filepath.FromSlash("/elsewhere/x"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	ok := map[string]string{
 		"":                                  "",
 		".":                                 "",
@@ -49,7 +57,7 @@ func TestCleanRelPath(t *testing.T) {
 	}
 	bad := []string{"..", "../x", "dir/../../x", ".git", ".git/config", ".GIT/hooks/x", "a\x00b", "a\nb",
 		"sub/.git/config", ".git./config", ".git /x", "GIT~1/config",
-		filepath.Join(string(filepath.Separator)+"elsewhere", "x"), filepath.Join(root, "..", "other")}
+		elsewhere, filepath.Join(root, "..", "other")}
 	for _, in := range bad {
 		if got, err := cleanRelPath(root, in); err == nil {
 			t.Errorf("cleanRelPath(%q) = %q, want error", in, got)

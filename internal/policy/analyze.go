@@ -186,6 +186,10 @@ type analysis struct {
 	xargs       bool // commands run through xargs/parallel
 	streams     [][]string
 	codeTokens  []string
+	// altFrom indexes the first command of the restrict-only POSIX reading
+	// of a PowerShell or cmd line; hasAlt reports that reading.
+	altFrom int
+	hasAlt  bool
 }
 
 func (a *analysis) public() Analysis {
@@ -276,6 +280,7 @@ func (an *analyzer) analyze(line string) (a *analysis) {
 		// Git Bash / WSL users run POSIX syntax on Windows too: match
 		// restrictive rules against that reading as well.
 		if f, err := parsePOSIX(line); err == nil {
+			a.altFrom, a.hasAlt = len(a.cmds), true
 			w2 := newWalker(an, a)
 			w2.stmts(f.Stmts, ctx{dialect: dialectPOSIX, restrictOnly: true})
 		}

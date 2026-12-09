@@ -21,6 +21,14 @@ func argvs(a Analysis) string {
 	return strings.Join(parts, " | ")
 }
 
+// analyzePOSIX analyzes line as a POSIX shell command on every platform;
+// Analyze reads it as PowerShell or cmd on Windows (TestTokenizerDialects).
+func analyzePOSIX(line string) Analysis {
+	an := *defaultAnalyzer()
+	an.primary = dialectPOSIX
+	return an.analyze(line).public()
+}
+
 func TestAnalyzeFlattening(t *testing.T) {
 	cases := []struct{ line, want string }{
 		{"ls -la", "ls -la"},
@@ -59,7 +67,7 @@ func TestAnalyzeFlattening(t *testing.T) {
 		{"echo $'a\\x41'", "echo aA"},
 	}
 	for _, c := range cases {
-		if got := argvs(Analyze(c.line)); got != c.want {
+		if got := argvs(analyzePOSIX(c.line)); got != c.want {
 			t.Errorf("Analyze(%q)\n got: %s\nwant: %s", c.line, got, c.want)
 		}
 	}
@@ -87,7 +95,7 @@ func TestAnalyzeFacts(t *testing.T) {
 		{"ls )", false, false, true, "[]"},
 	}
 	for _, c := range cases {
-		a := Analyze(c.line)
+		a := analyzePOSIX(c.line)
 		if a.PipeToShell != c.pts || a.HasSubstitution != c.subst || a.Unparseable != c.unparseable || fmt.Sprint(a.Redirects) != c.redirects {
 			t.Errorf("Analyze(%q) = pts=%v subst=%v unparseable=%v redirects=%v", c.line, a.PipeToShell, a.HasSubstitution, a.Unparseable, a.Redirects)
 		}
@@ -96,7 +104,7 @@ func TestAnalyzeFacts(t *testing.T) {
 
 func TestAnalyzeDynamic(t *testing.T) {
 	for _, l := range []string{"$X", "${CMD} a", "$(which git) push", "`echo ls`", "./*/run", "ls $DIR", "echo \"$@\""} {
-		a := Analyze(l)
+		a := analyzePOSIX(l)
 		dyn := false
 		for _, c := range a.Commands {
 			dyn = dyn || c.Dynamic
@@ -106,7 +114,7 @@ func TestAnalyzeDynamic(t *testing.T) {
 		}
 	}
 	for _, l := range []string{"ls", "echo $HOME", "[ -f x ]", "x=a; echo $x"} {
-		for _, c := range Analyze(l).Commands {
+		for _, c := range analyzePOSIX(l).Commands {
 			if c.Dynamic {
 				t.Errorf("Analyze(%q) dynamic: %v", l, c.Argv)
 			}

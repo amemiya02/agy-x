@@ -8,6 +8,8 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+
+	"github.com/amemiya02/agy-x/internal/fileuri"
 )
 
 // Subject is what a tool call touches, extracted from its args.
@@ -221,6 +223,9 @@ func rawAbs(base, p, home string) string {
 	if base == "" {
 		return ""
 	}
+	if driveRooted(p) {
+		return filepath.VolumeName(base) + p
+	}
 	return strings.TrimRight(base, `/\`) + string(filepath.Separator) + p
 }
 
@@ -278,15 +283,19 @@ func operandPaths(op operand, cwds []string, home string) []string {
 	return out
 }
 
+// uriPath reads a file:// URI as the tools do (fileuri.Path): on Windows a
+// drive spelled as the host is that drive and another host is a UNC path.
+// Elsewhere a URI that names another host, or a drive, is read by its path
+// alone, absolute, which keeps it out of the workspace.
 func uriPath(p string) string {
-	if len(p) > 7 && strings.EqualFold(p[:7], "file://") {
-		if u, err := url.Parse(p); err == nil && u.Path != "" {
-			up := u.Path
-			if runtime.GOOS == "windows" && len(up) > 2 && up[0] == '/' && up[2] == ':' {
-				up = up[1:]
-			}
-			return filepath.FromSlash(up)
-		}
+	if len(p) <= 7 || !strings.EqualFold(p[:7], "file://") {
+		return p
+	}
+	if lp, ok := fileuri.Path(p); ok && (runtime.GOOS == "windows" || strings.HasPrefix(lp, "/")) {
+		return filepath.FromSlash(lp)
+	}
+	if u, err := url.Parse(p); err == nil && u.Path != "" {
+		return filepath.FromSlash(u.Path)
 	}
 	return p
 }

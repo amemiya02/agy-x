@@ -30,6 +30,13 @@ func (s *Shadow) Prune(ctx context.Context, keepPerConversation int, olderThan t
 		return 0, err
 	}
 	defer unlock()
+	// Invalidate local and cross-process tree caches before draining the
+	// capture journal so concurrent pre-write captures cannot rely on a
+	// checkpoint that this Prune is about to delete.
+	s.clearTreeCache()
+	if err := s.bumpPruneGen(); err != nil {
+		return 0, err
+	}
 	if err := s.anchorCaptures(ctx); err != nil {
 		return 0, err
 	}

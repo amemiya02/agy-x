@@ -53,8 +53,8 @@ const (
 // gate has its own timeouts. Toolchain caches and temp directories are made
 // writable as described in toolenv.go.
 //
-// Outcomes per check: exit 0 → pass; exit 127 or the shell reporting that
-// the program is not installed → skipped ("tool not installed: <name>"); a
+// Outcomes per check: exit 0 → pass; the shell reporting that the program
+// the check starts is not installed → skipped ("tool not installed: <name>"); a
 // sandbox that cannot be used (sandbox.ErrUnavailable, ErrNestedSandbox, or
 // the launcher, sandbox-exec or bubblewrap, failing to apply the sandbox,
 // which an independent "exit 0" probe in the same sandbox must confirm) →
@@ -407,14 +407,19 @@ func formatOutput(out string) string {
 // compiler errors: "x/x.go:5:2: ...", "./x.go:3: ...") so they are relative to
 // the gate root. Only unindented lines are rewritten: indented anchors are
 // go test messages, which name a file relative to its package directory.
+// Windows tools print "x\x.go": the anchor keeps that separator.
 func rebaseAnchors(out, dir string) string {
 	lines := strings.Split(out, "\n")
 	for i, l := range lines {
 		m := relAnchorRE.FindStringSubmatch(l)
-		if m == nil || strings.HasPrefix(m[2], "../") {
+		if m == nil {
 			continue
 		}
-		lines[i] = m[1] + dir + "/" + l[len(m[1]):]
+		sep := "/"
+		if runtime.GOOS == "windows" && strings.ContainsRune(m[0], '\\') {
+			sep = `\`
+		}
+		lines[i] = m[1] + strings.ReplaceAll(dir, "/", sep) + sep + l[len(m[1]):]
 	}
 	return strings.Join(lines, "\n")
 }

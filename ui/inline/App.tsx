@@ -52,15 +52,21 @@ export function App() {
   // learns the frame size from the bridge's auto-resize. The unclamped
   // content wrapper is measured (rounded up, as the frame size is), so the
   // result does not depend on the clamp it decides about.
+  const measure = () => {
+    const el = inner.current;
+    if (el) setOverflows(Math.ceil(el.getBoundingClientRect().height) > COLLAPSED_PX - PADDING_PX);
+  };
   useLayoutEffect(() => {
     const el = inner.current;
     if (!el) return;
-    const measure = () => setOverflows(Math.ceil(el.getBoundingClientRect().height) > COLLAPSED_PX - PADDING_PX);
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // Re-measure synchronously when the result arrives so overflows settles
+  // before paint and before bridge autoSize can send an unclamped height.
+  useLayoutEffect(measure, [r, ev.cancelled]);
 
   let content: ReactNode;
   if (ev.cancelled) content = <Notice tone="warn">The tool call was cancelled.</Notice>;
@@ -68,10 +74,14 @@ export function App() {
   else if (r.raw.isError) content = <Notice tone="danger">{r.text || r.envelope.error || "The tool failed."}</Notice>;
   else content = <Body card={card} data={r.envelope.data} text={r.text} tool={bridge.hostContext()?.toolInfo?.tool.name ?? ""} />;
 
-  const limit = (expanded ? EXPANDED_PX : COLLAPSED_PX) - PADDING_PX - FOOT_PX;
+  // Always cap the collapsed body so dynamic content growth cannot overshoot
+  // COLLAPSED_PX even for one frame before ResizeObserver updates overflows.
+  const maxHeight = expanded
+    ? EXPANDED_PX - PADDING_PX - FOOT_PX
+    : COLLAPSED_PX - PADDING_PX - (overflows ? FOOT_PX : 0);
   return (
     <div className="x-inline" data-testid="view-inline" data-card={card || undefined}>
-      <div className={expanded ? "x-inline-body x-open" : "x-inline-body"} style={{ maxHeight: overflows || expanded ? limit : undefined }}>
+      <div className={expanded ? "x-inline-body x-open" : "x-inline-body"} style={{ maxHeight }}>
         <div ref={inner}>{content}</div>
       </div>
       {overflows || expanded ? (

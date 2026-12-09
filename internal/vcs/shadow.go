@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/amemiya02/agy-x/internal/paths"
@@ -42,6 +43,7 @@ type Shadow struct {
 	index    string
 	objects  string
 	captures string
+	pruneGen string
 	lockPath string
 	noHooks  string
 	sem      chan struct{}
@@ -53,6 +55,20 @@ type Shadow struct {
 	pruneGrace      time.Duration
 	maxCaptureFiles int
 	maxCaptureBytes int64
+
+	// cache holds the latest checkpoint's metadata and tree blob OIDs (pointer
+	// so Shadow values remain copyable by tests). Used to skip git cat-file on
+	// identical-tree turns and redundant capture journaling for blobs already
+	// reachable from the checkpoint a PreToolUse write attaches to.
+	cache *treeCache
+}
+
+type treeCache struct {
+	mu       sync.RWMutex
+	pruneGen string
+	commit   string
+	oids     map[string]bool
+	cp       *Checkpoint
 }
 
 // OpenShadow opens (creating on first use) the shadow repository of
@@ -85,11 +101,13 @@ func OpenShadow(ctx context.Context, g *Git, workspace string) (*Shadow, error) 
 		gitDir:          filepath.Join(dir, "git"),
 		index:           filepath.Join(dir, "index"),
 		captures:        filepath.Join(dir, "captures"),
+		pruneGen:        filepath.Join(dir, "prune-gen"),
 		lockPath:        filepath.Join(dir, "lock"),
 		now:             time.Now,
 		pruneGrace:      defaultPruneGrace,
 		maxCaptureFiles: defaultMaxCaptureFiles,
 		maxCaptureBytes: defaultMaxCaptureBytes,
+		cache:           &treeCache{},
 	}
 	s.objects = filepath.Join(s.gitDir, "objects")
 	s.noHooks = filepath.Join(s.gitDir, "agyx-no-hooks")

@@ -212,10 +212,10 @@ func TestSaveStepsFixture(t *testing.T) {
 	if r := one[19]; r.ToolName != "read_file,write_file" || r.Bytes < 28013 || r.Model != "gemini-test-flash" {
 		t.Errorf("step 19: %+v", r)
 	}
-	if r := one[20]; r.ToolName != "read_file" || r.ToolTarget != "/work/shop/internal/api/handler.go" || r.Exit.Valid || r.Bytes < 17000 {
+	if r := one[20]; r.ToolName != "read_file" || r.ToolTarget != native("/work/shop/internal/api/handler.go") || r.Exit.Valid || r.Bytes < 17000 {
 		t.Errorf("step 20: %+v", r)
 	}
-	if r := one[21]; r.ToolName != "write_file" || r.ToolTarget != "/work/shop/internal/api/memstore.go" {
+	if r := one[21]; r.ToolName != "write_file" || r.ToolTarget != native("/work/shop/internal/api/memstore.go") {
 		t.Errorf("step 21: %+v", r)
 	}
 	if r := one[23]; r.Status != StatusRunning || r.ToolName != "run_command" {

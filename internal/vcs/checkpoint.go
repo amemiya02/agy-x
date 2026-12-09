@@ -14,6 +14,7 @@ import (
 	"os"
 	"path"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -355,10 +356,16 @@ func (s *Shadow) commitLocked(ctx context.Context, tree string, o CheckpointOpts
 	convTip, hasConv := tips[ref]
 	allTip, hasAll := tips[refAll]
 	if hasConv && convTip.tree == tree && o.Kind != KindManual && len(blobs) == 0 {
+		if cp := s.cachedCheckpoint(convTip.commit); cp != nil {
+			cp.FilesChanged = 0
+			cp.Warnings = warnings
+			return cp, nil
+		}
 		cp, err := s.Get(ctx, convTip.commit)
 		if err != nil {
 			return nil, err
 		}
+		s.recordTreeCache(ctx, cp)
 		cp.FilesChanged = 0
 		cp.Warnings = warnings
 		return cp, nil
@@ -421,8 +428,175 @@ func (s *Shadow) commitLocked(ctx context.Context, tree string, o CheckpointOpts
 		return nil, err
 	}
 	cp := meta.checkpoint(id, tree, parent)
+	s.recordTreeCache(ctx, cp)
 	cp.Warnings = warnings
 	return cp, nil
+}
+
+const maxCachedTreeOIDs = 16384
+
+// PruneGen returns the shadow repository's on-disk prune generation token
+// ("" before any Prune has run) and whether it was read reliably. ok is false
+// on non-ErrNotExist read failures (for example transient sharing locks) so
+// callers fail closed rather than mistaking an unreadable marker for "".
+func (s *Shadow) PruneGen() (string, bool) {
+	if s.pruneGen == "" {
+		return "", true
+	}
+	b, err := os.ReadFile(s.pruneGen)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return "", true
+		}
+		return "", false
+	}
+	return string(b), true
+}
+
+func (s *Shadow) bumpPruneGen() error {
+	if s.pruneGen == "" {
+		return nil
+	}
+	token := strconv.FormatInt(s.now().UnixNano(), 10) + "-" + randomSuffix()
+	f, err := os.CreateTemp(s.dir, ".prune-gen-")
+	if err != nil {
+		return fmt.Errorf("vcs: prune generation: %w", err)
+	}
+	tmp := f.Name()
+	if _, err := f.WriteString(token); err != nil {
+		f.Close()
+		os.Remove(tmp)
+		return fmt.Errorf("vcs: prune generation: %w", err)
+	}
+	if err := f.Close(); err != nil {
+		os.Remove(tmp)
+		return fmt.Errorf("vcs: prune generation: %w", err)
+	}
+	if err := os.Rename(tmp, s.pruneGen); err != nil {
+		os.Remove(tmp)
+		return fmt.Errorf("vcs: prune generation: %w", err)
+	}
+	return nil
+}
+
+func (s *Shadow) hasTreeOID(commitID, oid string) bool {
+	if s.cache == nil || commitID == "" || oid == "" {
+		return false
+	}
+	gen, ok := s.PruneGen()
+	if !ok {
+		return false
+	}
+	s.cache.mu.RLock()
+	hit := s.cache.commit == commitID && s.cache.pruneGen == gen && s.cache.oids[oid]
+	s.cache.mu.RUnlock()
+	return hit
+}
+
+func (s *Shadow) cachedCheckpoint(commitID string) *Checkpoint {
+	if s.cache == nil || commitID == "" {
+		return nil
+	}
+	gen, ok := s.PruneGen()
+	if !ok {
+		return nil
+	}
+	s.cache.mu.RLock()
+	defer s.cache.mu.RUnlock()
+	if s.cache.commit != commitID || s.cache.pruneGen != gen || s.cache.cp == nil {
+		return nil
+	}
+	cp := *s.cache.cp
+	if len(s.cache.cp.Blobs) > 0 {
+		cp.Blobs = append([]PathBlob(nil), s.cache.cp.Blobs...)
+	}
+	cp.Warnings = nil
+	return &cp
+}
+
+func (s *Shadow) clearTreeCache() {
+	if s.cache == nil {
+		return
+	}
+	s.cache.mu.Lock()
+	s.cache.pruneGen = ""
+	s.cache.commit = ""
+	s.cache.oids = nil
+	s.cache.cp = nil
+	s.cache.mu.Unlock()
+}
+
+// recordTreeCache (lock held) caches cp and indexes cp.Tree's blob OIDs so
+// identical-tree turns avoid git cat-file and pre-write captures for cp can
+// skip loose-object writes and capture journaling for blobs already in cp.
+func (s *Shadow) recordTreeCache(ctx context.Context, cp *Checkpoint) {
+	if s.cache == nil || cp == nil || cp.ID == "" || cp.Tree == "" {
+		return
+	}
+	gen, ok := s.PruneGen()
+	if !ok {
+		return
+	}
+	s.cache.mu.RLock()
+	same := s.cache.commit == cp.ID && s.cache.pruneGen == gen
+	s.cache.mu.RUnlock()
+	if same {
+		return
+	}
+	oids := s.listTreeBlobs(ctx, cp.Tree)
+	saved := *cp
+	if len(cp.Blobs) > 0 {
+		saved.Blobs = append([]PathBlob(nil), cp.Blobs...)
+	}
+	saved.Warnings = nil
+	s.cache.mu.Lock()
+	s.cache.pruneGen = gen
+	s.cache.commit = cp.ID
+	s.cache.oids = oids
+	s.cache.cp = &saved
+	s.cache.mu.Unlock()
+}
+
+func (s *Shadow) listTreeBlobs(ctx context.Context, tree string) map[string]bool {
+	oids := map[string]bool{}
+	exceeded := false
+	err := s.stream(ctx, []string{"ls-tree", "-r", "-z", tree}, func(r *bufio.Reader) error {
+		for {
+			entry, err := readNulToken(r)
+			if err == io.EOF {
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			meta, _, ok := strings.Cut(entry, "\t")
+			if !ok {
+				continue
+			}
+			sp1 := strings.IndexByte(meta, ' ')
+			if sp1 < 0 {
+				continue
+			}
+			rest := meta[sp1+1:]
+			sp2 := strings.IndexByte(rest, ' ')
+			if sp2 < 0 || rest[:sp2] != "blob" {
+				continue
+			}
+			oid := rest[sp2+1:]
+			if !isHexOID(oid) {
+				continue
+			}
+			oids[oid] = true
+			if len(oids) > maxCachedTreeOIDs {
+				exceeded = true
+				return errStopStream
+			}
+		}
+	})
+	if err != nil || exceeded {
+		return nil
+	}
+	return oids
 }
 
 func orZero(oid string, ok bool) string {

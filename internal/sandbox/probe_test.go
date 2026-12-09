@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 	"time"
 )
@@ -152,6 +154,40 @@ func TestSweepProbeDirsRemovesOnlyStaleProbeDirs(t *testing.T) {
 	for _, p := range append(keep, filepath.Join(target, "hidden.txt")) {
 		if _, err := os.Lstat(p); err != nil {
 			t.Errorf("%s was removed: %v", p, err)
+		}
+	}
+}
+
+// CI sets AGYX_REQUIRE_SANDBOX=1 where the sandbox must work, so that a
+// probe regression fails there instead of sending the tests that follow
+// Probe() down their "unavailable" branches.
+func TestProbeRequired(t *testing.T) {
+	c := Probe()
+	t.Logf("Probe: %+v", c)
+	if os.Getenv("AGYX_REQUIRE_SANDBOX") == "1" && !c.Available {
+		t.Fatalf("AGYX_REQUIRE_SANDBOX=1 but the sandbox is unavailable: %s", c.Detail)
+	}
+}
+
+func TestCapabilitiesCache(t *testing.T) {
+	c := Capabilities{Platform: runtime.GOOS, Mechanism: MechNone, Detail: "x"}
+	b, err := EncodeCache(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := DecodeCache(b); !ok || got != c {
+		t.Fatalf("round trip = %+v, %v", got, ok)
+	}
+	// A file from another build, from before the stamp, or for another
+	// platform is ignored.
+	for _, in := range []string{
+		`{"build":"0.0.1+old","Platform":"` + runtime.GOOS + `","Available":true}`,
+		`{"Platform":"` + runtime.GOOS + `","Available":true}`,
+		strings.Replace(string(b), runtime.GOOS, "plan9", 1),
+		`{`,
+	} {
+		if got, ok := DecodeCache([]byte(in)); ok {
+			t.Fatalf("DecodeCache(%s) = %+v, true", in, got)
 		}
 	}
 }

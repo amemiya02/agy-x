@@ -49,7 +49,7 @@ func (d *Daemon) initSubsystems() error {
 	}
 	s.exe = exe
 	s.caps = sandbox.Probe()
-	if b, err := json.Marshal(s.caps); err == nil {
+	if b, err := sandbox.EncodeCache(s.caps); err == nil {
 		// Read by the hook fail-open path (probing spawns processes).
 		_ = state.WriteAtomic(filepath.Join(d.layout.State, "sandbox-caps.json"), b, 0o600)
 	}

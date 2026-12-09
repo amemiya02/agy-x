@@ -48,12 +48,14 @@
 //
 // Windows: the command runs in a kill-on-close Job Object (proc.Start) under a
 // WRITE_RESTRICTED, DISABLE_MAX_PRIVILEGE token whose restricting SIDs are a
-// per-user agy-x capability SID (S-1-15-3-1024-…, derived from the user SID),
-// the logon SID and RESTRICTED. The capability SID is granted inheritable write
-// access on each writable root once; ReadOnly subpaths get an inheritable
-// deny-write ACE and their ancestors a deny-delete ACE. Applied ACEs are
-// recorded in <data dir>/state/acl-cache.json and re-applied when a path's DACL
-// no longer contains them.
+// per-user agy-x capability SID (a synthetic S-1-5-21-… SID derived from the
+// user SID), the logon SID, RESTRICTED and Everyone (as in Windows'
+// write-restricted services, so objects that grant Everyone write stay
+// writable). The capability SID is granted inheritable write access on each
+// writable root once; ReadOnly subpaths get an inheritable deny-write ACE and
+// their ancestors a deny-delete ACE. Applied ACEs are recorded in
+// <data dir>/state/acl-cache.json and re-applied when a path's DACL no longer
+// contains them.
 //
 // full-access mode runs the command directly (still in its own process group or
 // job so the whole tree is killed on timeout or signal).

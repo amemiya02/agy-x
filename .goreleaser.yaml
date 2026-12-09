@@ -72,10 +72,12 @@ archives:
         dst: .antigravity-plugin/plugin.json
       - hooks.json
       - mcp_config.json
-      - rules/**/*
-      - agents/**/*
+      # dir/**/* matches only files below a subdirectory: rules, agents and
+      # assets keep their files at the top.
+      - rules/*
+      - agents/*
       - skills/**/*
-      - assets/**/*
+      - assets/*
       - LICENSE
       - README.md
 

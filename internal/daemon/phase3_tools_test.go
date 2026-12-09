@@ -322,7 +322,11 @@ func TestConfigEditorTools(t *testing.T) {
 		t.Fatalf("stale base hash accepted: %s", resultText(r))
 	}
 
-	res = h.tool("x_config_view", map[string]any{"workspace": ws, "uri": "file://" + filepath.ToSlash(path)})
+	uri := "file://" + filepath.ToSlash(path)
+	if filepath.VolumeName(path) != "" {
+		uri = "file:///" + filepath.ToSlash(path)
+	}
+	res = h.tool("x_config_view", map[string]any{"workspace": ws, "uri": uri})
 	if res.IsError || !strings.Contains(resultText(res), "not trusted") {
 		t.Fatalf("x_config_view on the externally edited file: %s", resultText(res))
 	}

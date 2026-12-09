@@ -324,8 +324,9 @@ func TestWorktreeGitLinksReadOnly(t *testing.T) {
 	if mustRead(t, filepath.Join(gitdir, "commondir")) != common || mustRead(t, filepath.Join(gitdir, "gitdir")) != back {
 		t.Error("worktree link files rewritten")
 	}
-	if exists(filepath.Join(gitdir, "config.worktree")) {
-		t.Error("config.worktree created")
+	// Backends that protect only existing paths create it empty first.
+	if b, err := os.ReadFile(filepath.Join(gitdir, "config.worktree")); err == nil && len(b) > 0 {
+		t.Errorf("config.worktree written: %q", b)
 	}
 	// Ordinary work in the worktree still succeeds: edit, stage, commit.
 	r := runSandboxed(t, spec, env, "/bin/sh", "-c", `printf 'b\n' > b.txt && "$1" add b.txt && "$1" -c core.hooksPath=/dev/null commit -q -m work`, "sh", git)

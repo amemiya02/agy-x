@@ -103,12 +103,16 @@ func GlobalPaths() []string {
 // WorkspacePath returns the workspace config path (agy-x.toml at the root, or
 // .agy-x/agy-x.toml if only that exists).
 func WorkspacePath(root string) string {
+	return workspacePathStat(root, os.Stat)
+}
+
+func workspacePathStat(root string, stat func(string) (os.FileInfo, error)) string {
 	primary := filepath.Join(root, paths.ConfigFileName)
-	if _, err := os.Stat(primary); err == nil {
+	if _, err := stat(primary); err == nil {
 		return primary
 	}
 	alt := filepath.Join(root, paths.WorkspaceDirName, paths.ConfigFileName)
-	if _, err := os.Stat(alt); err == nil {
+	if _, err := stat(alt); err == nil {
 		return alt
 	}
 	return primary
@@ -400,27 +404,44 @@ func (c *Cache) Invalidate(workspace string) {
 	c.mu.Unlock()
 }
 
+type statEntry struct {
+	fi  os.FileInfo
+	err error
+}
+
+type statCache map[string]statEntry
+
+func (c statCache) stat(p string) (os.FileInfo, error) {
+	if e, ok := c[p]; ok {
+		return e.fi, e.err
+	}
+	fi, err := os.Stat(p)
+	c[p] = statEntry{fi: fi, err: err}
+	return fi, err
+}
+
 func fresh(l *Loaded, workspace string) bool {
 	if currentTrustStamp() != l.trust {
 		return false
 	}
+	sc := make(statCache, 4)
 	// A newly created global or workspace file must also invalidate.
 	want := map[string]bool{}
 	for _, p := range GlobalPaths() {
-		if _, err := os.Stat(p); err == nil {
+		if _, err := sc.stat(p); err == nil {
 			want[p] = true
 			break
 		}
 	}
 	if workspace != "" {
-		want[WorkspacePath(workspace)] = true
+		want[workspacePathStat(workspace, sc.stat)] = true
 	}
 	seen := 0
 	for _, s := range l.Sources {
 		if s.Layer == "defaults" {
 			continue
 		}
-		fi, err := os.Stat(s.Path)
+		fi, err := sc.stat(s.Path)
 		exists := err == nil
 		if exists != s.Exists {
 			return false

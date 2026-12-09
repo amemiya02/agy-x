@@ -3,6 +3,7 @@ package policy
 import (
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"sort"
 	"testing"
 )
@@ -31,8 +32,14 @@ func TestClassifyTool(t *testing.T) {
 }
 
 func TestExtractSubject(t *testing.T) {
-	cwd := filepath.FromSlash("/work/proj")
-	abs := func(p string) string { return filepath.FromSlash(p) }
+	// On Windows the arguments' rooted paths ("/work/proj/sub") are on the
+	// drive of the working directory.
+	vol := ""
+	if runtime.GOOS == "windows" {
+		vol = "C:"
+	}
+	abs := func(p string) string { return vol + filepath.FromSlash(p) }
+	cwd := abs("/work/proj")
 	cases := []struct {
 		name string
 		tool string
@@ -85,6 +92,38 @@ func TestExtractSubject(t *testing.T) {
 		sort.Strings(c.want.WritePaths)
 		if !reflect.DeepEqual(got, c.want) {
 			t.Errorf("%s:\n got %+v\nwant %+v", c.name, got, c.want)
+		}
+	}
+	if runtime.GOOS == "windows" {
+		got := ExtractSubject("view_file", map[string]any{"AbsolutePath": "file:///C:/work/proj/a.go", "Cwd": `D:\other`}, cwd)
+		if want := []string{abs("/work/proj/a.go")}; got.Cwd != `D:\other` || !reflect.DeepEqual(got.Paths, want) {
+			t.Errorf("drive letter uri: %+v", got)
+		}
+	}
+}
+
+// uriPath reads URIs as fileuri.Path does on Windows; elsewhere a URI naming
+// a host or a drive stays absolute.
+func TestURIPath(t *testing.T) {
+	if got := uriPath("/plain"); got != "/plain" {
+		t.Errorf("a plain path changed: %q", got)
+	}
+	cases := map[string]string{
+		"file:///a/b%20c.go": "/a/b c.go",
+		"file:///a:b/c":      "/a:b/c",
+	}
+	if runtime.GOOS == "windows" {
+		cases["file:///C:/x/a.go"] = `C:\x\a.go`
+		cases["file://C:/x/a.go"] = `C:\x\a.go`
+		cases["file://srv/share/a.go"] = `\\srv\share\a.go`
+	} else {
+		cases["file://C:/x/a.go"] = "/x/a.go"
+		cases["file:///C:/x/a.go"] = "/C:/x/a.go"
+		cases["file://srv/share/a.go"] = "/share/a.go"
+	}
+	for in, want := range cases {
+		if got := uriPath(in); got != filepath.FromSlash(want) {
+			t.Errorf("uriPath(%q) = %q, want %q", in, got, filepath.FromSlash(want))
 		}
 	}
 }

@@ -2,6 +2,7 @@ package gate
 
 import (
 	"fmt"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -115,10 +116,15 @@ func TestReportBudgetAndOrder(t *testing.T) {
 		}
 	}
 	// Anchors outside the root are not listed first.
-	res.Checks[0].Output = "/usr/local/go/src/testing/testing.go:1690 +0x1d\n/root/pkg/a.go:3: boom"
-	rep := buildReport(res, "/root", 6000)
+	root, goroot := "/root", "/usr/local/go"
+	if runtime.GOOS == "windows" {
+		root, goroot = `C:\root`, `C:\Go`
+	}
+	inside := filepath.Join(root, "pkg", "a.go") + ":3: boom"
+	res.Checks[0].Output = filepath.Join(goroot, "src", "testing", "testing.go") + ":1690 +0x1d\n" + inside
+	rep := buildReport(res, root, 6000)
 	head := rep[:strings.Index(rep, "Checks:")]
-	if strings.Contains(head, "testing.go:1690") || !strings.Contains(head, "/root/pkg/a.go:3: boom") {
+	if strings.Contains(head, "testing.go:1690") || !strings.Contains(head, inside) {
 		t.Fatalf("anchor block:\n%s", head)
 	}
 }
@@ -152,12 +158,36 @@ func TestMissingToolDetection(t *testing.T) {
 		{127, "sh: 1: ruff: not found\n", "ruff check a.py", "ruff", true},
 		{127, "/bin/sh: line 1: ruff: command not found\n", "ruff check a.py", "ruff", true},
 		{127, "zsh:1: command not found: ruff\n", "ruff check a.py", "ruff", true},
-		{127, "", "ruff check a.py", "ruff", true},
+		{127, "sh: ruff: not found\n", "ruff check a.py", "ruff", true},
+		{127, "sh: line 1: ruff: not found\n", "ruff check a.py", "ruff", true},
+		{127, "bash: ./node_modules/.bin/tsc: No such file or directory\n", "./node_modules/.bin/tsc --noEmit", "./node_modules/.bin/tsc", true},
+		{127, "zsh:1: no such file or directory: ./node_modules/.bin/tsc\n", "./node_modules/.bin/tsc --noEmit", "./node_modules/.bin/tsc", true},
+		{127, "ksh: ./node_modules/.bin/tsc: not found\n", "./node_modules/.bin/tsc --noEmit", "./node_modules/.bin/tsc", true},
 		{9009, "'ruff' is not recognized as an internal or external command,\noperable program or batch file.\n", "ruff check a.py", "ruff", true},
 		{1, "ruff : The term 'ruff' is not recognized as the name of a cmdlet, function, script file, or operable program.\n    + FullyQualifiedErrorId : CommandNotFoundException\n", "ruff check a.py", "ruff", true},
 		{1, "npm error could not determine executable to run\n", "npx --no-install tsc --noEmit -p .", "tsc", true},
+		{1, "npm error code ENOTCACHED\nnpm error request to https://registry.npmjs.org/tsc failed: cache mode is 'only-if-cached' but no cached response is available.\n", "npx --no-install --offline tsc --noEmit -p .", "tsc", true},
+		{1, "npm error npx canceled due to missing packages and no YES option: [\"tsc@2.0.4\"]\n", "npx --no-install --offline tsc --noEmit -p .", "tsc", true},
+		{1, "ruff: The term 'ruff' is not recognized as a name of a cmdlet, function, script file, or executable program.\nCheck the spelling of the name.\n", "ruff check a.py", "ruff", true},
+		{1, "ruff : The term 'ruff' is not recognized as the name of a\ncmdlet, function, script file, or operable program.\n", "ruff check a.py", "ruff", true},
+		{1, "    + CategoryInfo          : ObjectNotFound: (ruff:String) [], CommandNotFoundException\n", "ruff check a.py", "ruff", true},
 		// A tool that prints "not found" for something else is a failure.
 		{1, "helper: command not found\n", "go test ./...", "", false},
+		{127, "ci.sh: line 3: helper: command not found\n", "sh ci.sh", "", false},
+		{127, "ci.sh: line 3: helper: not found\n", "sh ci.sh", "", false},
+		{127, "", "ruff check a.py", "", false},
+		{127, "FAIL\n", "./ci.sh", "", false},
+		{127, "", "env helper", "", false},
+		{127, "./ci.sh: line 3: ./helper: No such file or directory\n", "./ci.sh", "", false},
+		{1, "bash: ./node_modules/.bin/tsc: No such file or directory\n", "./node_modules/.bin/tsc --noEmit", "", false},
+		{1, "sh: go: not found\n", "go test ./...", "", false},
+		{1, "error: go: not found\n", "go test ./...", "", false},
+		{1, "bash: go: command not found\n", "go test ./...", "", false},
+		{1, "zsh:1: command not found: go\n", "go test ./...", "", false},
+		{1, "--- FAIL: TestShell\n    shell_test.go:9: got CommandNotFoundException\nFAIL\n", "go test ./...", "", false},
+		{1, "    + CategoryInfo          : ObjectNotFound: (helper:String) [], CommandNotFoundException\n", "ruff check a.py", "", false},
+		{2, "a.ts(1,7): error TS2322: Type '\"npm error code ENOTCACHED\"' is not assignable to type '\"a\"'.\n", "npx --no-install --offline tsc --noEmit -p .", "", false},
+		{1, "a.ts\n  1:7  error  'npm ERR! could not determine executable to run' is unused  no-unused-vars\n", "npx --no-install eslint .", "", false},
 		{1, "config file not found\n", "ruff check a.py", "", false},
 		{2, "'other' is not recognized as an internal or external command\n", "ruff check a.py", "", false},
 		{0, "zsh:1: command not found: x\n", "x", "", false},
@@ -218,5 +248,21 @@ func TestConcurrencyLimit(t *testing.T) {
 	// Six 0.4s checks, two at a time: about 1.2s, clearly less than serial.
 	if el := time.Since(start); el > 2300*time.Millisecond {
 		t.Fatalf("checks did not run concurrently: %s", el)
+	}
+}
+
+func TestRebaseAnchors(t *testing.T) {
+	out := "# example.com/tools/x\nx/x.go:5:2: bad\n./y.go:3: worse\n\tz_test.go:7: indented\n/abs/a.go:1: absolute"
+	want := "# example.com/tools/x\ntools/x/x.go:5:2: bad\n./tools/y.go:3: worse\n\tz_test.go:7: indented\n/abs/a.go:1: absolute"
+	if got := rebaseAnchors(out, "tools"); got != want {
+		t.Errorf("got\n%s\nwant\n%s", got, want)
+	}
+	// go vet on Windows prints backslashes; the rebased anchor keeps them.
+	wantWin := "tools/x\\x.go:5:24: bad"
+	if runtime.GOOS == "windows" {
+		wantWin = `tools\x\x.go:5:24: bad`
+	}
+	if got := rebaseAnchors(`x\x.go:5:24: bad`, "tools"); got != wantWin {
+		t.Errorf("got %q want %q", got, wantWin)
 	}
 }

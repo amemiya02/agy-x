@@ -93,6 +93,8 @@ type Daemon struct {
 	convs    *registry
 	profiles *profiles
 
+	checkpointWait time.Duration // 0 = preToolCheckpointWait (tests)
+
 	sub subsystems
 }
 

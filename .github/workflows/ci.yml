@@ -32,12 +32,17 @@ jobs:
           # regression guard. The daemon-side p99 (< 15 ms), agy-x's
           # overhead over a bare process start (< 5 ms p50) and the RSS
           # budget (< 80 MiB) are enforced unchanged on every OS.
+          # require_sandbox: the platform sandbox must work there (see
+          # TestProbeRequired); the Windows one reports itself unavailable.
           - os: ubuntu-latest
             perf_p99_ms: "30"
+            require_sandbox: "1"
           - os: macos-latest
-            perf_p99_ms: "45"
+            perf_p99_ms: "75"
+            require_sandbox: "1"
           - os: windows-latest
             perf_p99_ms: "90"
+            require_sandbox: ""
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults:
@@ -58,10 +63,29 @@ jobs:
           git config --global user.name "agy-x ci"
           git config --global user.email "ci@agy-x.invalid"
           git config --global init.defaultBranch main
+      # bubblewrap is the Linux sandbox; Ubuntu also restricts unprivileged
+      # user namespaces through AppArmor unless lifted.
+      - name: Linux sandbox tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
       - name: Verify modules
         run: go mod verify
       - name: Vet
         run: go vet ./...
+      - name: Sandbox probe
+        env:
+          AGYX_REQUIRE_SANDBOX: ${{ matrix.require_sandbox }}
+        run: go test -count=1 -v -run 'TestProbeRequired' ./internal/sandbox/
+      # The Windows sandbox's own evidence (what the probe finds, which token
+      # variants start PowerShell), printed even when it passes.
+      - name: Windows sandbox evidence
+        if: runner.os == 'Windows'
+        run: go test -count=1 -v -run 'TestWindowsProbe|TestWindowsTokenProbe|TestWindowsPowerShellStartsInSandbox|TestWindowsSandboxEscapes' ./internal/sandbox/
       - name: Test
         run: go test -count=1 -timeout 20m ./...
       - name: Code intelligence with the release grammar subset
@@ -93,7 +117,9 @@ jobs:
         env:
           AGYX_PERF: "1"
           AGYX_PERF_P99_MS: ${{ matrix.perf_p99_ms }}
-        run: go test -count=1 -v -timeout 15m ./test/perf/
+        run: |
+          go test -count=1 -v -timeout 15m ./test/perf/
+          go test -count=1 -v -run 'TestFallbackProbeStaysInsideTheBudget' ./internal/hook/
 
   lint:
     name: format and cross builds
@@ -225,10 +251,11 @@ jobs:
           plugin=$(ls dist/agy-x-plugin_*_linux_amd64.tar.gz)
           tar -tzf "$plugin" | sort > /tmp/plugin-files.txt
           for f in agy-x/.antigravity-plugin/plugin.json agy-x/hooks.json agy-x/mcp_config.json agy-x/bin/agy-x agy-x/LICENSE agy-x/README.md; do
-            grep -qx "$f" /tmp/plugin-files.txt || { echo "::error::$f missing from $plugin"; cat /tmp/plugin-files.txt; exit 1; }
+            grep -qxF "$f" /tmp/plugin-files.txt || { echo "::error::$f missing from $plugin"; cat /tmp/plugin-files.txt; exit 1; }
           done
-          for dir in agy-x/rules/ agy-x/agents/ agy-x/skills/ agy-x/assets/; do
-            grep -q "^$dir" /tmp/plugin-files.txt || { echo "::error::$dir missing from $plugin"; exit 1; }
+          # Every rule, agent, skill and asset the repository ships.
+          for f in $(git ls-files rules agents skills assets); do
+            grep -qxF "agy-x/$f" /tmp/plugin-files.txt || { echo "::error::$f missing from $plugin"; cat /tmp/plugin-files.txt; exit 1; }
           done
           for zip in dist/agy-x-plugin_*_windows_*.zip; do
             unzip -l "$zip" | grep -q "agy-x/bin/agy-x.exe" || { echo "::error::bin/agy-x.exe missing from $zip"; exit 1; }

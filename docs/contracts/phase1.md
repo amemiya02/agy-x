@@ -307,12 +307,21 @@ Platform requirements:
   network via ABI ≥ 4 TCP restrictions) through the `--landlock-exec` re-exec
   helper. Probe tests both for real (spawn `true`).
 * **Windows**: process in a kill-on-close Job Object (via `proc.Start`) under a
-  WRITE_RESTRICTED token whose restricting SID is a per-user agy-x capability
-  SID; that SID is granted inheritable write ACEs on each writable root once
+  WRITE_RESTRICTED token whose restricting SIDs are a per-user agy-x
+  capability SID, the logon SID, RESTRICTED and Everyone (as in Windows'
+  write-restricted services; Windows PowerShell's .NET runtime does not start
+  without it), so objects that grant Everyone write stay writable; the
+  capability SID is granted inheritable write ACEs on each writable root once
   and cached (`<datadir>/state/acl-cache.json`, keyed by path + SID, re-applied
   if the path's ACL no longer contains the ACE). ReadOnly subpaths get an
   explicit deny-write ACE for the SID. Network isolation is not available
   (`Capabilities.Network=false`); DenyRead not enforced (`ReadDeny=false`).
+  **Not usable today:** the restricting SIDs of a WRITE_RESTRICTED token are
+  not consulted for DELETE, so a sandboxed command can delete or rename any
+  file its user may (found on the first Windows CI runs). The probe tries a
+  delete outside the granted directory and reports the sandbox unavailable
+  when it succeeds; profiles then fail as configured. A replacement must
+  restrict deletion (low integrity labels or an AppContainer, say).
 * full-access mode: run directly (still in a process group for tree kill).
 
 Tests must include real sandbox escape attempts on the host platform (write

@@ -58,7 +58,7 @@ func TestStressConcurrentWorktrees(t *testing.T) {
 				fail("spec", err)
 				return
 			}
-			res, err := e.m.Verify(ctx, e.cfg, e.repo, name, []string{"ok"}, spec)
+			res, err := e.m.Verify(ctx, e.cfg, e.repo, name, []string{"ok"}, checkSpec(spec))
 			if err != nil {
 				fail("verify", err)
 				return

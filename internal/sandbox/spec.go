@@ -71,14 +71,13 @@ func SpecFor(cfg *config.Config, profile, workspace, worktree, cwd string) (Spec
 		return Spec{}, fmt.Errorf("sandbox: workspace: %w", err)
 	}
 	primary := ws
-	var gitRoots []string
-	if strings.TrimSpace(worktree) != "" {
+	isWorktree := strings.TrimSpace(worktree) != ""
+	if isWorktree {
 		wt, err := canonicalExisting(worktree)
 		if err != nil {
 			return Spec{}, fmt.Errorf("sandbox: worktree: %w", err)
 		}
 		primary = wt
-		gitRoots = worktreeGitRoots(wt)
 	}
 
 	spec := Spec{
@@ -101,6 +100,10 @@ func SpecFor(cfg *config.Config, profile, workspace, worktree, cwd string) (Spec
 	}
 
 	if prof.Sandbox != config.SandboxReadOnly {
+		var gitRoots []string
+		if isWorktree {
+			gitRoots = worktreeGitRoots(primary)
+		}
 		projectRoots := []string{primary}
 		for _, raw := range cfg.Sandbox.WritableRoots {
 			p, ok, err := resolveConfigPath(raw, primary)
@@ -123,7 +126,7 @@ func SpecFor(cfg *config.Config, profile, workspace, worktree, cwd string) (Spec
 			}
 		}
 		spec.WritableRoots = normalizeRoots(roots)
-		spec.ReadOnly = readOnlyFor(cfg.Sandbox.DenyWrite, spec.WritableRoots, projectRoots, gitRoots, ws)
+		spec.ReadOnly = readOnlyFor(cfg.Sandbox.DenyWrite, spec.WritableRoots, projectRoots, gitRoots, ws, isWorktree)
 	}
 
 	for _, raw := range cfg.Sandbox.DenyRead {
@@ -276,7 +279,7 @@ func appendUnique(s []string, v string) []string {
 }
 
 // readOnlyFor resolves deny_write per root plus agy-x's mandatory protections.
-func readOnlyFor(denyWrite, writable, projectRoots, gitRoots []string, workspace string) []string {
+func readOnlyFor(denyWrite, writable, projectRoots, gitRoots []string, workspace string, worktree bool) []string {
 	var out []string
 	add := func(p string, mandatory bool) {
 		if !withinAny(writable, p) {
@@ -327,13 +330,23 @@ func readOnlyFor(denyWrite, writable, projectRoots, gitRoots []string, workspace
 			add(p, true)
 		}
 	}
-	if len(gitRoots) > 0 {
-		// gitRoots[0] is the worktree's private git dir (worktreeGitRoots)
-		// and projectRoots[0] the worktree.
-		for _, rel := range gitWorktreeReadOnly {
-			add(filepath.Join(gitRoots[0], rel), true)
-		}
+	if worktree {
+		// projectRoots[0] is the worktree: its .git file says where git
+		// looks, so it stays read-only whether or not its git dir was
+		// accepted. gitRoots[0], when there is one, is that git dir.
 		add(filepath.Join(projectRoots[0], ".git"), true)
+		if len(gitRoots) > 0 {
+			for _, rel := range gitWorktreeReadOnly {
+				add(filepath.Join(gitRoots[0], rel), true)
+			}
+		}
+		// Whatever a git root turns out to be, its hooks and config never
+		// become writable.
+		for _, g := range gitRoots {
+			for _, rel := range []string{"hooks", "config"} {
+				add(filepath.Join(g, rel), true)
+			}
+		}
 	}
 	for _, p := range agyxStatePaths() {
 		add(p, true)
@@ -384,15 +397,18 @@ func agyxSocketDirs() []string {
 }
 
 // ensureWorkspaceStateDirs creates missing agy-x workspace state directories
-// (<root>/.agy-x) listed in spec.ReadOnly whose parent is a writable root.
-// Backends that protect only existing paths (bind mounts, ACEs) can then
-// protect them; agy-x creates the same directory for its own state.
+// (<root>/.agy-x) and a linked worktree's config.worktree listed in
+// spec.ReadOnly whose parent is a writable root. Backends that protect only
+// existing paths (bind mounts, ACEs) can then protect them. agy-x creates the
+// same directory for its own state, and an empty config.worktree sets
+// nothing, so git reads it as no file at all.
 func ensureWorkspaceStateDirs(spec Spec) {
 	if spec.Mode == config.SandboxReadOnly {
 		return
 	}
 	for _, ro := range spec.ReadOnly {
-		if filepath.Base(ro) != paths.WorkspaceDirName {
+		base := filepath.Base(ro)
+		if base != paths.WorkspaceDirName && base != "config.worktree" {
 			continue
 		}
 		parent := filepath.Dir(ro)
@@ -409,53 +425,108 @@ func ensureWorkspaceStateDirs(spec Spec) {
 		if _, err := os.Lstat(ro); err == nil {
 			continue
 		}
-		if fi, err := os.Stat(parent); err == nil && fi.IsDir() {
+		if fi, err := os.Stat(parent); err != nil || !fi.IsDir() {
+			continue
+		}
+		if base == paths.WorkspaceDirName {
 			_ = os.Mkdir(ro, 0o755)
+		} else if f, err := os.OpenFile(ro, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644); err == nil {
+			_ = f.Close()
 		}
 	}
 }
 
-// worktreeGitRoots returns the git metadata a linked worktree needs to commit:
-// its private git dir and the common objects/refs/logs directories. Hooks and
-// config of the common directory are never included.
+// worktreeGitRoots returns the git metadata a linked worktree needs to
+// commit: its private git dir and the common objects/refs/logs directories.
+// Hooks and config of the common directory are never included.
+//
+// A sandboxed command in the main checkout can write that checkout's .git:
+// it can replace .git/worktrees/<name> with a link, or rewrite its
+// commondir, and the git dir is one of the worktree's writable roots. So the
+// git dir is accepted only when its own gitdir file points back at this
+// worktree, the git dir is a real directory (not a link) in a directory
+// named worktrees, as git makes them, the common dir only when it is the
+// git dir's grandparent and a real git dir (HEAD, objects), and the shared
+// directories only when they are real directories there. (The main checkout
+// can write its own .git, and so forge a gitdir file there: the name and
+// link checks keep the main .git itself from being taken for a worktree's
+// git dir, and readOnlyFor protects hooks and config in every git root.)
+// Otherwise there are no git roots, and the worktree cannot commit from the
+// sandbox.
 func worktreeGitRoots(wt string) []string {
-	b, err := os.ReadFile(filepath.Join(wt, ".git"))
-	if err != nil {
+	dotGit := filepath.Join(wt, ".git")
+	gitdir, ok := readGitPointer(dotGit, "gitdir:", wt)
+	if !ok {
 		return nil
 	}
-	line := strings.TrimSpace(string(b))
-	if !strings.HasPrefix(line, "gitdir:") {
+	parent, err := canonicalExisting(filepath.Dir(filepath.Clean(gitdir)))
+	if err != nil || filepath.Base(parent) != "worktrees" {
 		return nil
 	}
-	gitdir := strings.TrimSpace(strings.TrimPrefix(line, "gitdir:"))
-	if !filepath.IsAbs(gitdir) {
-		gitdir = filepath.Join(wt, gitdir)
-	}
-	gd, err := canonicalExisting(gitdir)
-	if err != nil {
+	gd := filepath.Join(parent, filepath.Base(filepath.Clean(gitdir)))
+	if fi, err := os.Lstat(gd); err != nil || !fi.IsDir() {
 		return nil
 	}
-	common := gd
-	if c, err := os.ReadFile(filepath.Join(gd, "commondir")); err == nil {
-		cd := strings.TrimSpace(string(c))
-		if !filepath.IsAbs(cd) {
-			cd = filepath.Join(gd, cd)
-		}
-		if r, err := canonicalExisting(cd); err == nil {
-			common = r
-		}
+	back, ok := readGitPointer(filepath.Join(gd, "gitdir"), "", gd)
+	if !ok {
+		return nil
+	}
+	if b, err := canonicalExisting(back); err != nil || !samePath(b, dotGit) {
+		return nil
 	}
 	out := []string{gd}
-	if common != gd {
-		for _, sub := range []string{"objects", "refs", "logs"} {
-			p := filepath.Join(common, sub)
-			if fi, err := os.Stat(p); err == nil && fi.IsDir() {
-				out = append(out, p)
-			}
+	cd, ok := readGitPointer(filepath.Join(gd, "commondir"), "", gd)
+	if !ok {
+		return out
+	}
+	common, err := canonicalExisting(cd)
+	if err != nil || !samePath(common, filepath.Dir(parent)) {
+		return out
+	}
+	if fi, err := os.Lstat(filepath.Join(common, "HEAD")); err != nil || !fi.Mode().IsRegular() {
+		return out
+	}
+	if fi, err := os.Lstat(filepath.Join(common, "objects")); err != nil || !fi.IsDir() {
+		return out
+	}
+	// A bare repository has no logs until something writes a reflog, and a
+	// commit from the worktree does (it has a work tree): make it, so the
+	// sandboxed commit can.
+	_ = os.Mkdir(filepath.Join(common, "logs"), 0o755)
+	for _, sub := range []string{"objects", "refs", "logs"} {
+		p := filepath.Join(common, sub)
+		if fi, err := os.Lstat(p); err == nil && fi.IsDir() {
+			out = append(out, p)
 		}
 	}
 	return out
 }
+
+// readGitPointer reads a one-line git pointer file (prefix "gitdir:" for a
+// worktree's .git, "" for gitdir and commondir) and returns the path it
+// names, relative paths taken from base.
+func readGitPointer(file, prefix, base string) (string, bool) {
+	b, err := os.ReadFile(file)
+	if err != nil {
+		return "", false
+	}
+	line := strings.TrimSpace(string(b))
+	if !strings.HasPrefix(line, prefix) {
+		return "", false
+	}
+	p := strings.TrimSpace(strings.TrimPrefix(line, prefix))
+	if p == "" {
+		return "", false
+	}
+	if !filepath.IsAbs(p) {
+		p = filepath.Join(base, p)
+	}
+	return p, true
+}
+
+// samePath reports whether a and b are the same path, folding case where
+// within does.
+func samePath(a, b string) bool { return within(a, b) && within(b, a) }
 
 // pinTargets returns the existing directories strictly between a writable
 // root and each ReadOnly path. Backends forbid renaming or deleting them so a

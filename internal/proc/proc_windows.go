@@ -6,15 +6,21 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"sync"
 	"syscall"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
 
+// groupSys holds the job and process handles. mu guards them: Terminate
+// (kill) and Close run on different goroutines, and a handle closed under a
+// concurrent TerminateJobObject could already name another object.
 type groupSys struct {
+	mu      sync.Mutex
 	job     windows.Handle
 	process windows.Handle
+	closed  bool
 }
 
 var (
@@ -62,11 +68,18 @@ func (g *Group) start() error {
 		windows.CloseHandle(job)
 		return fmt.Errorf("proc: NtResumeProcess: status 0x%x", r)
 	}
-	g.sys = groupSys{job: job, process: ph}
+	g.sys.mu.Lock()
+	g.sys.job, g.sys.process = job, ph
+	g.sys.mu.Unlock()
 	return nil
 }
 
 func (g *Group) kill() error {
+	g.sys.mu.Lock()
+	defer g.sys.mu.Unlock()
+	if g.sys.closed {
+		return nil // closing the kill-on-close job ended the tree
+	}
 	if g.sys.job == 0 {
 		return ErrNotStarted
 	}
@@ -84,7 +97,12 @@ func (g *Group) interrupt() error {
 }
 
 func (g *Group) close() error {
+	g.sys.mu.Lock()
+	defer g.sys.mu.Unlock()
 	var errs []error
+	if g.sys.job != 0 || g.sys.process != 0 {
+		g.sys.closed = true
+	}
 	if g.sys.process != 0 {
 		errs = append(errs, windows.CloseHandle(g.sys.process))
 		g.sys.process = 0
@@ -96,11 +114,29 @@ func (g *Group) close() error {
 	return errors.Join(errs...)
 }
 
-func detach(cmd *exec.Cmd) {
+// startDetached asks for the process to break away from the caller's Job
+// Object, so a host that kills its job when it exits does not take the
+// daemon along. A job without JOB_OBJECT_LIMIT_BREAKAWAY_OK (CI runners,
+// some terminals, launchers and service hosts) makes CreateProcess fail with
+// ERROR_ACCESS_DENIED; the process then starts inside that job and lives as
+// long as the job does.
+func startDetached(newCmd func() *exec.Cmd) (*exec.Cmd, error) {
+	cmd := newCmd()
+	detach(cmd, windows.CREATE_BREAKAWAY_FROM_JOB)
+	err := cmd.Start()
+	if errors.Is(err, windows.ERROR_ACCESS_DENIED) {
+		cmd = newCmd()
+		detach(cmd, 0)
+		err = cmd.Start()
+	}
+	return cmd, err
+}
+
+func detach(cmd *exec.Cmd, flags uint32) {
 	if cmd.SysProcAttr == nil {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
 	}
-	cmd.SysProcAttr.CreationFlags |= windows.DETACHED_PROCESS | windows.CREATE_NEW_PROCESS_GROUP | windows.CREATE_BREAKAWAY_FROM_JOB
+	cmd.SysProcAttr.CreationFlags |= windows.DETACHED_PROCESS | windows.CREATE_NEW_PROCESS_GROUP | flags
 	cmd.SysProcAttr.HideWindow = true
 }
 

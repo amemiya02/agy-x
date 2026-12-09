@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "core": {
+      "command": "./bin/agy-x",
+      "args": ["mcp-server"],
+      "cwd": "${PLUGIN_ROOT}",
+      "env": {
+        "AGYX_DATA_DIR": "${PLUGIN_DATA}"
+      }
+    }
+  }
+}

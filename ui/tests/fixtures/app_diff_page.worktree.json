@@ -1,0 +1,30 @@
+{
+  "args": {
+    "source": "worktree",
+    "name": "feat-div",
+    "limit": 20
+  },
+  "isError": false,
+  "text": "",
+  "structuredContent": {
+    "card": "diff",
+    "data": {
+      "lines": [
+        "diff --git a/div.go b/div.go",
+        "new file mode 100644",
+        "index 0000000..6867bcf",
+        "--- /dev/null",
+        "+++ b/div.go",
+        "@@ -0,0 +1,4 @@",
+        "+package calc",
+        "+",
+        "+// Div returns a/b; b must not be zero.",
+        "+func Div(a, b int) int { return a / b }",
+        ""
+      ],
+      "nextCursor": "",
+      "total": 11
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

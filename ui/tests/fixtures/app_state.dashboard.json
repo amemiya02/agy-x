@@ -1,0 +1,134 @@
+{
+  "args": {
+    "view": "dashboard"
+  },
+  "isError": false,
+  "text": "",
+  "structuredContent": {
+    "card": "state",
+    "data": {
+      "bridge": [],
+      "checkpoints": [
+        {
+          "blobs": 1,
+          "conversationId": "conv-ui-0001",
+          "createdAt": 1796718739064,
+          "filesChanged": 0,
+          "id": "44607e3968d2fe19fef27fe4f4c3c0b55217f3d6",
+          "kind": "manual",
+          "label": "fixture checkpoint",
+          "turnIndex": 2
+        },
+        {
+          "blobs": 0,
+          "conversationId": "conv-ui-0001",
+          "createdAt": 1796718738933,
+          "filesChanged": 0,
+          "id": "366438ec7e8ce552b8e876e224b3fa481c82379d",
+          "kind": "manual",
+          "label": "before the UI tests",
+          "turnIndex": 2
+        },
+        {
+          "blobs": 0,
+          "conversationId": "conv-ui-0001",
+          "createdAt": 1796718738894,
+          "filesChanged": 1,
+          "id": "848e447d21db9808b85d3186970bd076a3a6ac56",
+          "kind": "stop",
+          "label": "end of turn 2",
+          "turnIndex": 2
+        },
+        {
+          "blobs": 1,
+          "conversationId": "conv-ui-0001",
+          "createdAt": 1796718738765,
+          "filesChanged": 1,
+          "id": "2721c0dd1bfe78dc91f3d0241a8f699743a9e6bc",
+          "kind": "turn",
+          "label": "turn 2",
+          "turnIndex": 2
+        },
+        {
+          "blobs": 1,
+          "conversationId": "conv-ui-0001",
+          "createdAt": 1796718738577,
+          "filesChanged": 6,
+          "id": "41d2199197ac6a9a45555738429839d940e7d112",
+          "kind": "turn",
+          "label": "session start",
+          "turnIndex": 0
+        }
+      ],
+      "conversation": {
+        "id": "conv-ui-0001",
+        "lastSeen": 1796718738785,
+        "model": "test-model-pro",
+        "turn": 2,
+        "worktree": ""
+      },
+      "daemon": {
+        "conversations": 1,
+        "dataDir": "$ROOT/data",
+        "endpoint": "$ROOT/data/run/agy-x.sock",
+        "goroutines": 11,
+        "heapBytes": 6332528,
+        "jobs": 1,
+        "lastActivity": 1796718739464,
+        "lspServers": 0,
+        "pid": 46850,
+        "protocolVersion": 1,
+        "requests": {
+          "daemon.ping": 2,
+          "hook.PreInvocation": 2,
+          "hook.PreToolUse": 5,
+          "hook.SessionStart": 1,
+          "hook.Stop": 2,
+          "tool.call": 19
+        },
+        "rssBytes": 18432576,
+        "startedAt": 1796718738466,
+        "uptimeSec": 0,
+        "version": "0.1.0-dev"
+      },
+      "lsp": [],
+      "memory": {
+        "active": 2,
+        "staged": 0
+      },
+      "profile": {
+        "available": [
+          "ci",
+          "dev",
+          "readonly",
+          "strict"
+        ],
+        "profile": "dev",
+        "source": "config",
+        "workspace": "$ROOT/ws"
+      },
+      "sandbox": {
+        "Available": true,
+        "Detail": "sandbox-exec applied a deny-by-default profile",
+        "Mechanism": "seatbelt",
+        "Nested": false,
+        "Network": true,
+        "Platform": "darwin",
+        "ReadDeny": true,
+        "WriteDeny": true
+      },
+      "view": "dashboard",
+      "workspace": "$ROOT/ws",
+      "xray": {
+        "cacheHitRatio": 0.42913385826771655,
+        "compactions": 0,
+        "contextWindow": 1000000,
+        "lastInputTokens": 31000,
+        "steps": 10,
+        "turns": 1,
+        "usedPct": 3.1
+      }
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

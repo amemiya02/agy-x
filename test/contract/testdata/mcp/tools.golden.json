@@ -1,0 +1,1750 @@
+[
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Analytics"
+    },
+    "description": "Cross-session token/cost analytics.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "days": {
+          "description": "Window in days.",
+          "maximum": 365,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "workspace": {
+          "description": "Workspace root.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "app_analytics",
+    "title": "Analytics"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Checkpoint page"
+    },
+    "description": "Paged checkpoint list.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "cursor": {
+          "description": "Opaque pagination cursor from a previous page.",
+          "type": "string"
+        },
+        "limit": {
+          "description": "Page size.",
+          "maximum": 500,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "workspace": {
+          "description": "Workspace root.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "app_checkpoints",
+    "title": "Checkpoint page"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Read config"
+    },
+    "description": "Read a config file for editing.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "File path.",
+          "type": "string"
+        },
+        "uri": {
+          "description": "file:// URI.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "app_config_read",
+    "title": "Read config"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Validate config"
+    },
+    "description": "Validate edits or content without writing.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "description": "Full content.",
+          "type": "string"
+        },
+        "edits": {
+          "items": {
+            "additionalProperties": true,
+            "description": "Edit.",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "path": {
+          "description": "File path.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "app_config_validate",
+    "title": "Validate config"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Write config"
+    },
+    "description": "Apply structured edits with comment-preserving write-back.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "base_hash": {
+          "description": "Hash the edits were made against.",
+          "type": "string"
+        },
+        "edits": {
+          "items": {
+            "additionalProperties": true,
+            "description": "Edit.",
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "path": {
+          "description": "File path.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "edits"
+      ],
+      "type": "object"
+    },
+    "name": "app_config_write",
+    "title": "Write config"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Diff page"
+    },
+    "description": "Paged diff for a worktree, checkpoint or the working tree.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "checkpoint_id": {
+          "description": "Checkpoint id.",
+          "type": "string"
+        },
+        "cursor": {
+          "description": "Opaque pagination cursor from a previous page.",
+          "type": "string"
+        },
+        "file": {
+          "description": "Single file.",
+          "type": "string"
+        },
+        "limit": {
+          "description": "Page size.",
+          "maximum": 500,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "name": {
+          "description": "Worktree name.",
+          "type": "string"
+        },
+        "source": {
+          "description": "Diff source.",
+          "enum": [
+            "worktree",
+            "checkpoint",
+            "working"
+          ],
+          "type": "string"
+        },
+        "workspace": {
+          "description": "Workspace root.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "type": "object"
+    },
+    "name": "app_diff_page",
+    "title": "Diff page"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Gate history"
+    },
+    "description": "Quality gate runs.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "description": "Conversation.",
+          "type": "string"
+        },
+        "limit": {
+          "description": "Page size.",
+          "maximum": 500,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "name": "app_gate_history",
+    "title": "Gate history"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Logs"
+    },
+    "description": "Paged daemon log tail.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "cursor": {
+          "description": "Opaque pagination cursor from a previous page.",
+          "type": "string"
+        },
+        "level": {
+          "description": "Minimum level.",
+          "enum": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ],
+          "type": "string"
+        },
+        "limit": {
+          "description": "Page size.",
+          "maximum": 500,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "name": "app_logs_page",
+    "title": "Logs"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "LSP status"
+    },
+    "description": "Language servers and diagnostics summary.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "workspace": {
+          "description": "Workspace root.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "app_lsp_status",
+    "title": "LSP status"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Memory action"
+    },
+    "description": "Approve, pin, edit, delete or restore a memory.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "description": "Action.",
+          "enum": [
+            "approve",
+            "pin",
+            "unpin",
+            "archive",
+            "restore",
+            "delete",
+            "edit"
+          ],
+          "type": "string"
+        },
+        "content": {
+          "description": "New content for edit.",
+          "type": "string"
+        },
+        "id": {
+          "description": "Memory id.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "note": {
+          "description": "Audit note.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "action"
+      ],
+      "type": "object"
+    },
+    "name": "app_memory_action",
+    "title": "Memory action"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Memory audit"
+    },
+    "description": "Audit trail for a memory.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Memory id.",
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "name": "app_memory_audit",
+    "title": "Memory audit"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Memory page"
+    },
+    "description": "Paged memories for governance.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "cursor": {
+          "description": "Opaque pagination cursor from a previous page.",
+          "type": "string"
+        },
+        "limit": {
+          "description": "Page size.",
+          "maximum": 500,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "query": {
+          "description": "FTS query.",
+          "type": "string"
+        },
+        "status": {
+          "description": "Status filter.",
+          "enum": [
+            "all",
+            "pending",
+            "active",
+            "pinned",
+            "stale",
+            "archived"
+          ],
+          "type": "string"
+        },
+        "workspace": {
+          "description": "Workspace root.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "app_memory_list",
+    "title": "Memory page"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Policy audit"
+    },
+    "description": "Recent policy decisions.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "description": "Conversation.",
+          "type": "string"
+        },
+        "cursor": {
+          "description": "Opaque pagination cursor from a previous page.",
+          "type": "string"
+        },
+        "limit": {
+          "description": "Page size.",
+          "maximum": 500,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "name": "app_policy_audit",
+    "title": "Policy audit"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Switch profile (UI)"
+    },
+    "description": "Hot-switch the workspace profile.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "description": "Profile.",
+          "type": "string"
+        },
+        "workspace": {
+          "description": "Workspace root.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "type": "object"
+    },
+    "name": "app_profile_set",
+    "title": "Switch profile (UI)"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Rewind (UI)"
+    },
+    "description": "Rewind from a UI card.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "checkpoint_id": {
+          "description": "Checkpoint id.",
+          "type": "string"
+        },
+        "dry_run": {
+          "description": "Dry run.",
+          "type": "boolean"
+        },
+        "paths": {
+          "description": "Paths.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "checkpoint_id"
+      ],
+      "type": "object"
+    },
+    "name": "app_rewind",
+    "title": "Rewind (UI)"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "UI bootstrap state"
+    },
+    "description": "Bootstrap state for a view.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "view": {
+          "description": "View.",
+          "enum": [
+            "inline",
+            "sidepanel",
+            "dashboard",
+            "config-viewer"
+          ],
+          "type": "string"
+        },
+        "workspace": {
+          "description": "Workspace root.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "app_state",
+    "title": "UI bootstrap state"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Transcript page"
+    },
+    "description": "Paged transcript step breakdown.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "description": "Conversation.",
+          "type": "string"
+        },
+        "cursor": {
+          "description": "Opaque pagination cursor from a previous page.",
+          "type": "string"
+        },
+        "limit": {
+          "description": "Page size.",
+          "maximum": 500,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "name": "app_transcript_page",
+    "title": "Transcript page"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "UI state"
+    },
+    "description": "Eagerly persist or read small UI state (toggles, filters, selected tab).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "description": "State key.",
+          "type": "string"
+        },
+        "value": {
+          "description": "Value to store; omit to read."
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "type": "object"
+    },
+    "name": "app_ui_state",
+    "title": "UI state"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Worktree action"
+    },
+    "description": "Verify, preflight, merge or clean up a worktree from the board.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "description": "Action.",
+          "enum": [
+            "verify",
+            "preflight",
+            "merge",
+            "cleanup",
+            "refresh"
+          ],
+          "type": "string"
+        },
+        "force": {
+          "description": "Force cleanup.",
+          "type": "boolean"
+        },
+        "name": {
+          "description": "Worktree.",
+          "type": "string"
+        },
+        "strategy": {
+          "description": "Merge strategy.",
+          "enum": [
+            "merge",
+            "squash"
+          ],
+          "type": "string"
+        },
+        "workspace": {
+          "description": "Workspace root.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "action"
+      ],
+      "type": "object"
+    },
+    "name": "app_worktree_action",
+    "title": "Worktree action"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Worktree board"
+    },
+    "description": "Worktree board data.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "workspace": {
+          "description": "Workspace root.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "app_worktrees",
+    "title": "Worktree board"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "visibility": [
+          "app"
+        ]
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "X-Ray data"
+    },
+    "description": "Full X-Ray ledger for the side panel.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "description": "Conversation.",
+          "type": "string"
+        },
+        "workspace": {
+          "description": "Workspace root.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "app_xray",
+    "title": "X-Ray data"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://agy-x/inline"
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "By-the-way side question"
+    },
+    "description": "Answer a quick codebase/status question from read-only summaries (git state, worktrees, memories, outline, recent errors) without adding the evidence to the main transcript; the full answer renders in a card.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "description": "The side question.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question"
+      ],
+      "type": "object"
+    },
+    "name": "x_btw",
+    "title": "By-the-way side question"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://agy-x/inline"
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Create a checkpoint"
+    },
+    "description": "Snapshot the full workspace (tracked, untracked and ignored-but-present files that are not excluded) into Shadow Git without touching the real index, stash or history.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "description": "Short label shown in the checkpoint list.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "x_checkpoint_create",
+    "title": "Create a checkpoint"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://agy-x/inline"
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "List Shadow Git checkpoints"
+    },
+    "description": "List time-machine checkpoints (newest first) for the workspace: id, kind, label, turn, files changed, time. Use the id with x_rewind.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "conversation_only": {
+          "description": "Only checkpoints of the current conversation.",
+          "type": "boolean"
+        },
+        "limit": {
+          "description": "Maximum entries (default 20).",
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "name": "x_checkpoint_list",
+    "title": "List Shadow Git checkpoints"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Code outline"
+    },
+    "description": "Fast syntax outline (tree-sitter) of a file: symbols with kind and line ranges.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "File path.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "name": "x_code_outline",
+    "title": "Code outline"
+  },
+  {
+    "_meta": {
+      "com.google.antigravity/ui": {
+        "entrypoints": [
+          {
+            "fileExtensions": [
+              ".toml"
+            ],
+            "title": "agy-x policy editor",
+            "type": "file"
+          }
+        ]
+      },
+      "ui": {
+        "resourceUri": "ui://agy-x/config-viewer"
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "agy-x policy editor"
+    },
+    "description": "Open the visual editor for agy-x.toml (profiles, sandbox, force_ask rules, quality gate).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "File path (alternative to uri).",
+          "type": "string"
+        },
+        "uri": {
+          "description": "file:// URI of the file to open.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "x_config_view",
+    "title": "agy-x policy editor"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Intent-directed compaction brief"
+    },
+    "description": "Build a structured compaction brief from the transcript for the given intent: architecture decisions, active constraints, open errors with traces, files in play and pending work, dropping resolved noise. The brief is re-injected automatically after the host compacts the conversation.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "intent": {
+          "description": "What the rest of the session should focus on.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "x_context_compact",
+    "title": "Intent-directed compaction brief"
+  },
+  {
+    "_meta": {
+      "com.google.antigravity/ui": {
+        "entrypoints": [
+          {
+            "title": "agy-x X-Ray",
+            "type": "aux_pane"
+          }
+        ]
+      },
+      "ui": {
+        "resourceUri": "ui://agy-x/sidepanel"
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Context X-Ray"
+    },
+    "description": "Token \u0026 latency ledger for this conversation: system/rules overhead, per-MCP-server tool schema bloat, largest file reads, verbose shell outputs, prefix-cache hit rate and per-turn cost, with concrete trimming actions.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "probe_mcp": {
+          "description": "Re-measure other MCP servers' tool schema sizes now (only when [transcript] probe_mcp is enabled; slower).",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "name": "x_context_xray",
+    "title": "Context X-Ray"
+  },
+  {
+    "_meta": {
+      "com.google.antigravity/ui": {
+        "entrypoints": [
+          {
+            "title": "agy-x",
+            "type": "global"
+          }
+        ]
+      },
+      "ui": {
+        "resourceUri": "ui://agy-x/dashboard"
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "agy-x Dashboard"
+    },
+    "description": "Open the agy-x dashboard: worktree orchestration board, memory governance console and cross-session cost analytics.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "tab": {
+          "description": "Initial tab.",
+          "enum": [
+            "worktrees",
+            "memory",
+            "analytics"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "x_dashboard",
+    "title": "agy-x Dashboard"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Find definition"
+    },
+    "description": "Go to definition via the workspace language server. Give a position (1-based line, optional column), a symbol on that line, or a symbol alone (its first declaration in the file).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "description": "1-based column (default: first occurrence of symbol).",
+          "maximum": 100000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "line": {
+          "description": "1-based line. Omit to locate symbol by name.",
+          "maximum": 10000000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "path": {
+          "description": "File path.",
+          "type": "string"
+        },
+        "symbol": {
+          "description": "Symbol name: on the line, or anywhere in the file when line is omitted.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "name": "x_find_definition",
+    "title": "Find definition"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Find references"
+    },
+    "description": "Find all references to a symbol via the language server: at a position, or by name (its first declaration in the file).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "description": "1-based column.",
+          "maximum": 100000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "include_declaration": {
+          "description": "Include the declaration itself.",
+          "type": "boolean"
+        },
+        "line": {
+          "description": "1-based line. Omit to locate symbol by name.",
+          "maximum": 10000000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "path": {
+          "description": "File path.",
+          "type": "string"
+        },
+        "symbol": {
+          "description": "Symbol name: on the line, or anywhere in the file when line is omitted.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "name": "x_find_references",
+    "title": "Find references"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://agy-x/inline"
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Run quality gate"
+    },
+    "description": "Run the diff-scoped quality gate (typecheck, lint, affected tests) now and report trimmed failures.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "description": "Run every enabled check regardless of the diff.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "name": "x_gate_run",
+    "title": "Run quality gate"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Get diagnostics"
+    },
+    "description": "Current language-server diagnostics (errors and warnings) for files, or for every open/modified file.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "paths": {
+          "description": "Files (default: recently modified files).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "name": "x_get_diagnostics",
+    "title": "Get diagnostics"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Remember a fact"
+    },
+    "description": "Store a fact the user explicitly asked to remember (convention, preference, root cause). It is governed like extracted memories.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "description": "The fact, one or two sentences.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Memory kind (default fact).",
+          "enum": [
+            "fix",
+            "preference",
+            "convention",
+            "command",
+            "fact",
+            "warning"
+          ],
+          "type": "string"
+        },
+        "scope": {
+          "description": "Directory the fact applies to, relative to the workspace (default: whole workspace).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "content"
+      ],
+      "type": "object"
+    },
+    "name": "x_memory_remember",
+    "title": "Remember a fact"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Search memories"
+    },
+    "description": "Full-text search of governed project memories (fix patterns, user corrections, conventions).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "limit": {
+          "description": "Maximum results (default 8).",
+          "maximum": 50,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "query": {
+          "description": "Search terms.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    },
+    "name": "x_memory_search",
+    "title": "Search memories"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://agy-x/inline"
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Apply multi-file patch atomically"
+    },
+    "description": "Apply a multi-file patch atomically. Accepts the apply_patch envelope (*** Begin Patch / *** Update File: / *** Add File: / *** Delete File: / *** Move to: / @@ hunks / *** End Patch) or a unified git diff. All hunks are parsed and context-matched in memory, paths are canonicalized against the sandbox writable roots, then a Shadow Git checkpoint is taken and files are written atomically. Nothing is written unless every hunk verifies. Returns fresh diagnostics for modified files. Prefer this over editing files one at a time.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "cwd": {
+          "description": "Directory relative paths are resolved against (defaults to the workspace root).",
+          "type": "string"
+        },
+        "dry_run": {
+          "description": "Verify only; write nothing.",
+          "type": "boolean"
+        },
+        "patch": {
+          "description": "Patch text (apply_patch envelope or unified diff).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "patch"
+      ],
+      "type": "object"
+    },
+    "name": "x_patch_apply",
+    "title": "Apply multi-file patch atomically"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://agy-x/inline"
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Explain policy decision"
+    },
+    "description": "Explain how agy-x would decide a command, path access or tool call: matched rule, decision, sandbox boundary and network state under the active profile.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "description": "Shell command line.",
+          "type": "string"
+        },
+        "path": {
+          "description": "File path.",
+          "type": "string"
+        },
+        "tool": {
+          "description": "Tool name (default run_command for commands, view_file for paths).",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "x_policy_explain",
+    "title": "Explain policy decision"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Get or switch profile"
+    },
+    "description": "Show the active execution profile (readonly, dev, strict, ci) or hot-switch it for this workspace.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "set": {
+          "description": "Profile to activate.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "x_profile",
+    "title": "Get or switch profile"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Review scope"
+    },
+    "description": "Return the diff under review (uncommitted changes, or the branch against a base) as file list, stats and a patch capped at 32 KiB, with stable file:line anchors for findings.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "description": "Base ref for a branch review (default: uncommitted changes vs HEAD).",
+          "type": "string"
+        },
+        "cursor": {
+          "description": "Opaque pagination cursor from a previous page.",
+          "type": "string"
+        },
+        "path": {
+          "description": "Limit to one path.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "x_review_scope",
+    "title": "Review scope"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://agy-x/inline"
+      }
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Rewind workspace to a checkpoint"
+    },
+    "description": "Restore the workspace exactly to a checkpoint, including files deleted since then and removing files created since then. A safety checkpoint of the current state is taken first, so a rewind can itself be undone. Without checkpoint_id, rewinds to the start of the current turn.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "checkpoint_id": {
+          "description": "Checkpoint id from x_checkpoint_list (default: start of the current turn).",
+          "type": "string"
+        },
+        "dry_run": {
+          "description": "Report what would change without writing.",
+          "type": "boolean"
+        },
+        "paths": {
+          "description": "Restore only these paths (relative to the workspace).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "name": "x_rewind",
+    "title": "Rewind workspace to a checkpoint"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://agy-x/inline"
+      }
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Semantic rename"
+    },
+    "description": "Rename a symbol across the workspace using the language server; the edit is applied atomically through the patcher with a checkpoint.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "description": "1-based column.",
+          "maximum": 100000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "dry_run": {
+          "description": "Return the edit without applying.",
+          "type": "boolean"
+        },
+        "line": {
+          "description": "1-based line. Omit to locate symbol by name.",
+          "maximum": 10000000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "new_name": {
+          "description": "New name.",
+          "type": "string"
+        },
+        "path": {
+          "description": "File path.",
+          "type": "string"
+        },
+        "symbol": {
+          "description": "Current symbol name: on the line, or anywhere in the file when line is omitted.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "new_name"
+      ],
+      "type": "object"
+    },
+    "name": "x_semantic_rename",
+    "title": "Semantic rename"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Clean up worktrees"
+    },
+    "description": "Remove a worktree (and its branch when merged), or all merged/abandoned ones. Unmerged work is only removed with force=true, after a Shadow Git snapshot.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "all_merged": {
+          "description": "Remove every merged worktree.",
+          "type": "boolean"
+        },
+        "force": {
+          "description": "Also remove unmerged worktrees (snapshotted first).",
+          "type": "boolean"
+        },
+        "name": {
+          "description": "Worktree name.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "x_worktree_cleanup",
+    "title": "Clean up worktrees"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Create isolated worktree"
+    },
+    "description": "Create a physical git worktree on a new branch for a parallel worker. The worker's sandbox writable root is bound to this worktree only.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "description": "Base ref (default: current HEAD).",
+          "type": "string"
+        },
+        "bind": {
+          "description": "Bind this conversation to the new worktree (default true). Pass false when creating a worktree for another worker.",
+          "type": "boolean"
+        },
+        "name": {
+          "description": "Short identifier (letters, digits, -, _).",
+          "type": "string"
+        },
+        "restore": {
+          "description": "Archive id from a forced x_worktree_cleanup: recreate that worktree exactly (branch tip and every file). Excludes base.",
+          "type": "string"
+        },
+        "task": {
+          "description": "Task description recorded for the orchestration board.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "name": "x_worktree_create",
+    "title": "Create isolated worktree"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Diff a worktree"
+    },
+    "description": "Show a worktree's changes against its base (stat summary plus patch, capped at 32 KiB; the full diff is paged in the dashboard).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "Worktree name.",
+          "type": "string"
+        },
+        "path": {
+          "description": "Limit to one path.",
+          "type": "string"
+        },
+        "stat_only": {
+          "description": "Only the per-file stat summary.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "name": "x_worktree_diff",
+    "title": "Diff a worktree"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "List worktrees"
+    },
+    "description": "List agy-x worktrees with branch, status, ahead/behind counts, dirty state and last verification.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "type": "object"
+    },
+    "name": "x_worktree_list",
+    "title": "List worktrees"
+  },
+  {
+    "_meta": {
+      "ui": {
+        "resourceUri": "ui://agy-x/inline"
+      }
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Merge a worktree"
+    },
+    "description": "Merge a worktree branch back into the target branch after a three-way conflict preflight (git merge-tree) and, unless skipped, scoped verification. Refuses to merge into a dirty target.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "dry_run": {
+          "description": "Only run the preflight.",
+          "type": "boolean"
+        },
+        "message": {
+          "description": "Commit message.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Worktree name.",
+          "type": "string"
+        },
+        "skip_verify": {
+          "description": "Skip scoped verification (not recommended).",
+          "type": "boolean"
+        },
+        "strategy": {
+          "description": "merge (no-ff commit) or squash.",
+          "enum": [
+            "merge",
+            "squash"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "name": "x_worktree_merge",
+    "title": "Merge a worktree"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Verify a worktree"
+    },
+    "description": "Run scoped verification (the quality-gate checks affected by the worktree's diff) inside the worktree's sandbox.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "checks": {
+          "description": "Check names to run (default: affected checks).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "Worktree name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "name": "x_worktree_verify",
+    "title": "Verify a worktree"
+  }
+]

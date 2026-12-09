@@ -1,0 +1,70 @@
+{
+  "resources": [
+    {
+      "name": "agy-x-config-viewer",
+      "title": "agy-x policy editor",
+      "uri": "ui://agy-x/config-viewer",
+      "description": "agy-x MCP App view (config-viewer)",
+      "mimeType": "text/html;profile=mcp-app",
+      "_meta": {
+        "ui": {
+          "csp": {
+            "connectDomains": [],
+            "resourceDomains": []
+          },
+          "prefersBorder": false
+        }
+      }
+    },
+    {
+      "name": "agy-x-dashboard",
+      "title": "agy-x dashboard",
+      "uri": "ui://agy-x/dashboard",
+      "description": "agy-x MCP App view (dashboard)",
+      "mimeType": "text/html;profile=mcp-app",
+      "_meta": {
+        "ui": {
+          "csp": {
+            "connectDomains": [],
+            "resourceDomains": []
+          },
+          "prefersBorder": false
+        }
+      }
+    },
+    {
+      "name": "agy-x-inline",
+      "title": "agy-x result card",
+      "uri": "ui://agy-x/inline",
+      "description": "agy-x MCP App view (inline)",
+      "mimeType": "text/html;profile=mcp-app",
+      "_meta": {
+        "ui": {
+          "csp": {
+            "connectDomains": [],
+            "resourceDomains": []
+          },
+          "prefersBorder": true
+        }
+      }
+    },
+    {
+      "name": "agy-x-sidepanel",
+      "title": "agy-x side panel",
+      "uri": "ui://agy-x/sidepanel",
+      "description": "agy-x MCP App view (sidepanel)",
+      "mimeType": "text/html;profile=mcp-app",
+      "_meta": {
+        "ui": {
+          "csp": {
+            "connectDomains": [],
+            "resourceDomains": []
+          },
+          "prefersBorder": false
+        }
+      }
+    }
+  ],
+  "ttlMs": 0,
+  "cacheScope": "public"
+}

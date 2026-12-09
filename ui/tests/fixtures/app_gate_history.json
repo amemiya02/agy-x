@@ -1,0 +1,73 @@
+{
+  "args": {
+    "conversation_id": "conv-ui-0001",
+    "limit": 10
+  },
+  "isError": false,
+  "text": "2 gate run(s); circuit closed",
+  "structuredContent": {
+    "card": "gate-history",
+    "data": {
+      "attempt": 0,
+      "circuit": "closed",
+      "conversation": "conv-ui-0001",
+      "runs": [
+        {
+          "attempt": 1,
+          "checks": [
+            {
+              "command": "! grep -Hn TODO notes.txt",
+              "duration": 15274083,
+              "exit_code": 0,
+              "files": [
+                "notes.txt"
+              ],
+              "name": "no-todo",
+              "status": "pass"
+            }
+          ],
+          "conversation": "conv-ui-0001",
+          "created_at": "2026-12-08T17:32:18.842+09:00",
+          "duration_ms": 15,
+          "files": [
+            "notes.txt"
+          ],
+          "id": 2,
+          "report": "agy-x quality gate: PASS (no-todo; 1 file(s) in scope).\n\nChecks:\n- no-todo: PASS (20ms)\n  $ ! grep -Hn TODO notes.txt\n",
+          "status": "pass",
+          "summary": "pass: no-todo=pass",
+          "workspace": "$ROOT/ws"
+        },
+        {
+          "attempt": 1,
+          "checks": [
+            {
+              "command": "! grep -Hn TODO notes.txt",
+              "duration": 15897792,
+              "exit_code": 1,
+              "files": [
+                "notes.txt"
+              ],
+              "name": "no-todo",
+              "output": "notes.txt:2:TODO: line two",
+              "status": "fail"
+            }
+          ],
+          "conversation": "conv-ui-0001",
+          "created_at": "2026-12-08T17:32:18.707+09:00",
+          "duration_ms": 16,
+          "error_hash": "b9a256066f90",
+          "files": [
+            "notes.txt"
+          ],
+          "id": 1,
+          "report": "agy-x quality gate: FAIL (no-todo; 1 file(s) in scope). Fix these problems:\nnotes.txt:2:TODO: line two\n\nChecks:\n- no-todo: FAIL (exit 1, 20ms)\n  $ ! grep -Hn TODO notes.txt\n\n[no-todo output]\nnotes.txt:2:TODO: line two\n",
+          "status": "fail",
+          "summary": "fail: no-todo=fail",
+          "workspace": "$ROOT/ws"
+        }
+      ]
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

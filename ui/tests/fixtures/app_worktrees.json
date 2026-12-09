@@ -1,0 +1,30 @@
+{
+  "args": {},
+  "isError": false,
+  "text": "1 worktree(s)",
+  "structuredContent": {
+    "card": "worktrees",
+    "data": {
+      "maxActive": 8,
+      "worktrees": [
+        {
+          "Ahead": 1,
+          "BaseOID": "60f4b5ed90b51227305ba9d91a8667abe0c55dfd",
+          "BaseRef": "main",
+          "Behind": 0,
+          "Branch": "agy-x/feat-div",
+          "Conversation": "conv-ui-0001",
+          "CreatedAt": "2026-12-08T17:32:18.978+09:00",
+          "Dirty": null,
+          "LastVerify": null,
+          "Name": "feat-div",
+          "Path": "$ROOT/ws/.agy-x/worktrees/feat-div",
+          "Status": "active",
+          "Task": "Add Div with a zero check",
+          "UpdatedAt": "2026-12-08T17:32:18.978+09:00"
+        }
+      ]
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

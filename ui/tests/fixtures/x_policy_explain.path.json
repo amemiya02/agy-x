@@ -1,0 +1,68 @@
+{
+  "args": {
+    "tool": "write_to_file",
+    "path": "/etc/hosts"
+  },
+  "isError": false,
+  "text": "Decision: ask (rule managed.write-outside-roots)\nProfile: dev (config); sandbox workspace-write; network false; wrapped false\nReason: /etc/hosts (resolves to /private/etc/hosts) is outside the project (workspace, worktree and sandbox.writable_roots) (managed.write-outside-roots); approve to continue.\nTrace:\n  subject                                                 tool write_to_file (class write), 1 path(s), 1 written\n  managed                                                 no managed rule matched\n  boundary   managed.write-outside-roots        ask       /etc/hosts (resolves to /private/etc/hosts) is outside the project (workspace, worktree and sandbox.writable_roots)\n  default    default                            allow     write tool\n  final      managed.write-outside-roots        ask       wrap=false unsandboxed=false\n",
+  "structuredContent": {
+    "card": "policy",
+    "data": {
+      "CommandHash": "",
+      "Decision": "ask",
+      "Network": false,
+      "Profile": "dev",
+      "Reason": "/etc/hosts (resolves to /private/etc/hosts) is outside the project (workspace, worktree and sandbox.writable_roots) (managed.write-outside-roots); approve to continue.",
+      "RuleID": "managed.write-outside-roots",
+      "SandboxMode": "workspace-write",
+      "Subject": {
+        "Bypass": false,
+        "Class": "write",
+        "Command": "",
+        "Cwd": "$ROOT/ws",
+        "Paths": [
+          "/etc/hosts"
+        ],
+        "Tool": "write_to_file",
+        "WritePaths": [
+          "/etc/hosts"
+        ]
+      },
+      "Trace": [
+        {
+          "Decision": "",
+          "Note": "tool write_to_file (class write), 1 path(s), 1 written",
+          "RuleID": "",
+          "Stage": "subject"
+        },
+        {
+          "Decision": "",
+          "Note": "no managed rule matched",
+          "RuleID": "",
+          "Stage": "managed"
+        },
+        {
+          "Decision": "ask",
+          "Note": "/etc/hosts (resolves to /private/etc/hosts) is outside the project (workspace, worktree and sandbox.writable_roots)",
+          "RuleID": "managed.write-outside-roots",
+          "Stage": "boundary"
+        },
+        {
+          "Decision": "allow",
+          "Note": "write tool",
+          "RuleID": "default",
+          "Stage": "default"
+        },
+        {
+          "Decision": "ask",
+          "Note": "wrap=false unsandboxed=false",
+          "RuleID": "managed.write-outside-roots",
+          "Stage": "final"
+        }
+      ],
+      "Unsandboxed": false,
+      "Wrap": false
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

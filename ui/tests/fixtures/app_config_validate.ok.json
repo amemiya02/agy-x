@@ -1,0 +1,28 @@
+{
+  "args": {
+    "path": "$ROOT/ws/agy-x.toml",
+    "edits": [
+      {
+        "op": "set",
+        "path": [
+          "gate",
+          "max_attempts"
+        ],
+        "value": 4
+      }
+    ]
+  },
+  "isError": false,
+  "text": "$ROOT/ws/agy-x.toml: 0 issue(s), 0 error(s)",
+  "structuredContent": {
+    "card": "config",
+    "data": {
+      "content": "version = 1\nprofile = \"dev\"\n\n[gate]\nenabled = true\nmax_attempts = 4\n\n[[gate.checks]]\nname = \"no-todo\"\nmatch = [\"**/*.txt\"]\ncommand = \"! grep -Hn TODO {files}\"\ntimeout = \"20s\"\n",
+      "hash": "dc4fc9793289",
+      "issues": null,
+      "path": "$ROOT/ws/agy-x.toml",
+      "valid": true
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

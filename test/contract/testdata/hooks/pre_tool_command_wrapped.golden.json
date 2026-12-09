@@ -1,0 +1,7 @@
+{
+  "decision": "allow",
+  "overwrite": {
+    "CommandLine": "'$AGYX' sbx --profile dev --ws '$WS' --cwd '$WS' --conv contract-conv-0001 --hash 3d4b424f6fcd -c 'go vet ./...'"
+  },
+  "reason": "agy-x: running in the workspace-write sandbox (profile dev)."
+}

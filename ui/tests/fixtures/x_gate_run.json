@@ -1,0 +1,55 @@
+{
+  "args": {
+    "all": true
+  },
+  "isError": false,
+  "text": "Quality gate: pass (3 check(s), 3 file(s), 139ms).\nagy-x quality gate: PASS (go-vet, go-test, no-todo; 3 file(s) in scope).\n\nChecks:\n- go-vet: PASS (130ms)\n  $ go vet .\n- go-test: PASS (80ms)\n  $ go test -count=1 .\n- no-todo: PASS (20ms)\n  $ ! grep -Hn TODO draft.txt notes.txt\n",
+  "structuredContent": {
+    "card": "gate",
+    "data": {
+      "checks": [
+        {
+          "command": "go vet .",
+          "duration": 133153708,
+          "exit_code": 0,
+          "files": [
+            "calc.go"
+          ],
+          "name": "go-vet",
+          "status": "pass"
+        },
+        {
+          "command": "go test -count=1 .",
+          "duration": 77896625,
+          "exit_code": 0,
+          "files": [
+            "calc.go"
+          ],
+          "name": "go-test",
+          "output": "?   \texample.com/calc\t[no test files]",
+          "status": "pass"
+        },
+        {
+          "command": "! grep -Hn TODO draft.txt notes.txt",
+          "duration": 18611584,
+          "exit_code": 0,
+          "files": [
+            "draft.txt",
+            "notes.txt"
+          ],
+          "name": "no-todo",
+          "status": "pass"
+        }
+      ],
+      "duration": 139025250,
+      "files": [
+        "calc.go",
+        "draft.txt",
+        "notes.txt"
+      ],
+      "report": "agy-x quality gate: PASS (go-vet, go-test, no-todo; 3 file(s) in scope).\n\nChecks:\n- go-vet: PASS (130ms)\n  $ go vet .\n- go-test: PASS (80ms)\n  $ go test -count=1 .\n- no-todo: PASS (20ms)\n  $ ! grep -Hn TODO draft.txt notes.txt\n",
+      "status": "pass"
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

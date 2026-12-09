@@ -1,0 +1,48 @@
+/* Sidepanel-local styles (sp-*); tokens and x-* classes come from theme.css. */
+.sp-view { min-width: 0; }
+.sp-head { display: flex; gap: 4px 10px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; margin: 0 0 6px; }
+.sp-head-meta { display: inline-flex; gap: 4px 10px; flex-wrap: wrap; min-width: 0; }
+.sp-head-meta > span + span::before { content: "·"; margin-right: 10px; color: var(--fg3); }
+.sp-p { margin: 0 0 6px; }
+.sp-stats { margin: 0 0 14px; }
+.sp-stat-sub { font-size: 11px; color: var(--fg3); }
+.sp-stat-triple { font-size: 15px; }
+.sp-budget-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 2px; }
+.sp-list { margin: 0; padding-left: 18px; }
+.sp-list li { margin: 2px 0; overflow-wrap: anywhere; }
+.sp-cell-text { min-width: 12em; max-width: 32em; }
+.sp-clamp { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.sp-sub { font-size: 11px; color: var(--fg2); overflow-wrap: anywhere; margin-top: 1px; }
+.sp-wrap { overflow-wrap: anywhere; }
+.sp-flags { margin-top: 3px; gap: 4px; }
+.sp-danger { color: var(--danger); }
+.sp-warn { color: var(--warn); }
+.sp-stale { opacity: 0.6; transition: opacity 0.15s; }
+@media (prefers-reduced-motion: reduce) { .sp-stale { transition: none; } }
+.sp-link { border: 0; background: transparent; padding: 0; color: var(--info); cursor: pointer; text-align: left; font: inherit; font-weight: 600; }
+.sp-link:hover { text-decoration: underline; }
+.sp-link[aria-pressed="true"] { color: var(--fg); }
+.sp-toggle { border: 0; background: transparent; cursor: pointer; color: var(--fg2); padding: 0 4px; min-width: 20px; min-height: 20px; border-radius: 4px; }
+.sp-toggle:hover { color: var(--fg); background: var(--bg3); }
+.sp-row-open td { background: var(--bg2); border-bottom-color: transparent; }
+.sp-detail-row td { background: var(--bg2); }
+.sp-detail { border-top: 1px solid var(--border2); padding-top: 10px; gap: 0; }
+.sp-gap-sm { gap: 6px; }
+.sp-files { max-height: 180px; overflow: auto; margin: 2px 0 0; padding-left: 18px; font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
+.sp-safety { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.sp-msg { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: inherit; }
+.sp-profiles { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.sp-profile { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; border: 1px solid var(--border2); border-radius: 6px; }
+.sp-profile-on { border-color: var(--info); background: var(--info-bg); }
+.sp-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.sp-nowrap { white-space: nowrap; overflow-wrap: normal; }
+.sp-view .x-table th { white-space: nowrap; }
+.sp-view .x-table td time { white-space: nowrap; }
+.sp-detail-row .x-kv { grid-template-columns: max-content minmax(0, 1fr); }
+.sp-mono { font-family: var(--mono); font-size: 12px; }
+/* Fixed layout keeps wide rows (commands, rule ids) inside a narrow pane:
+   cells ellipsize and the expanded row shows the full values. */
+.sp-fixed { table-layout: fixed; }
+.sp-fixed td { overflow: hidden; }
+.sp-fixed .x-ellipsis { max-width: 100%; }
+.sp-detail-row td { overflow: visible; }

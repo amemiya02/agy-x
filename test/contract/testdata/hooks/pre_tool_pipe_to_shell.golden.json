@@ -1,0 +1,4 @@
+{
+  "decision": "force_ask",
+  "reason": "This executes code downloaded from the network or piped into an interpreter (managed rule managed.pipe-to-shell); a human must approve. Detail: pipe-to-shell: pipes data into sh, which executes it as code."
+}

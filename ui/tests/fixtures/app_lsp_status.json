@@ -1,0 +1,72 @@
+{
+  "args": {},
+  "isError": false,
+  "text": "",
+  "structuredContent": {
+    "card": "lsp",
+    "data": {
+      "configured": [
+        {
+          "command": [
+            "gopls",
+            "serve"
+          ],
+          "extensions": [
+            ".go"
+          ],
+          "installed": true,
+          "language": "go",
+          "path": "/Users/dev/go/bin/gopls"
+        },
+        {
+          "command": [
+            "pyright-langserver",
+            "--stdio"
+          ],
+          "extensions": [
+            ".py",
+            ".pyi"
+          ],
+          "installed": false,
+          "language": "python"
+        },
+        {
+          "command": [
+            "rust-analyzer"
+          ],
+          "extensions": [
+            ".rs"
+          ],
+          "installed": true,
+          "language": "rust",
+          "path": "/opt/homebrew/opt/rustup/bin/rust-analyzer"
+        },
+        {
+          "command": [
+            "typescript-language-server",
+            "--stdio"
+          ],
+          "extensions": [
+            ".ts",
+            ".tsx",
+            ".js",
+            ".jsx",
+            ".mts",
+            ".cts",
+            ".mjs",
+            ".cjs"
+          ],
+          "installed": true,
+          "language": "typescript",
+          "path": "/opt/homebrew/bin/typescript-language-server"
+        }
+      ],
+      "enabled": true,
+      "idleTTL": "15m0s",
+      "maxServers": 6,
+      "servers": [],
+      "workspaceEnabled": true
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

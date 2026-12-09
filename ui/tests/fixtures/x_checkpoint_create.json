@@ -1,0 +1,35 @@
+{
+  "args": {
+    "label": "fixture checkpoint"
+  },
+  "isError": false,
+  "text": "Checkpoint 44607e3968d2 created (fixture checkpoint, 0 file(s) changed since the previous one).",
+  "structuredContent": {
+    "card": "checkpoints",
+    "data": {
+      "created": {
+        "blobs": 0,
+        "conversationId": "conv-ui-0001",
+        "createdAt": 1796718739064,
+        "filesChanged": 0,
+        "id": "44607e3968d2fe19fef27fe4f4c3c0b55217f3d6",
+        "kind": "manual",
+        "label": "fixture checkpoint",
+        "turnIndex": 2
+      },
+      "items": [
+        {
+          "blobs": 0,
+          "conversationId": "conv-ui-0001",
+          "createdAt": 1796718739064,
+          "filesChanged": 0,
+          "id": "44607e3968d2fe19fef27fe4f4c3c0b55217f3d6",
+          "kind": "manual",
+          "label": "fixture checkpoint",
+          "turnIndex": 2
+        }
+      ]
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

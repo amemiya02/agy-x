@@ -1,0 +1,204 @@
+# agy-x.toml — policy, sandbox, quality-gate and engine configuration.
+#
+# Layering: built-in defaults → global (<data dir>/agy-x.toml or
+# ~/.config/agy-x/agy-x.toml) → workspace (<repo>/agy-x.toml). Tables merge
+# key-by-key; arrays replace, except [[rules]] which append (same id
+# overrides). Managed safety rules are compiled into the binary and cannot be
+# disabled or downgraded from here.
+
+version = 1
+
+# Default profile for new sessions. Hot-switch per workspace with /profile.
+profile = "dev"
+
+# Command prefixes considered read-only. In the `strict` profile only these run
+# without a prompt (still inside the OS sandbox).
+safe_commands = [
+  "ls", "pwd", "cat", "head", "tail", "wc", "file", "stat", "tree", "echo",
+  "grep", "rg", "ag", "fd", "find", "which", "type", "date", "uname",
+  "git status", "git log", "git diff", "git show", "git branch", "git rev-parse",
+  "git blame", "git ls-files", "git remote -v", "git tag --list", "git stash list",
+  "go version", "go env", "go list", "go vet", "go build", "go test",
+  "node --version", "npm --version", "npm ls", "npm test", "npm run test", "npm run lint", "npm run build", "npm run typecheck",
+  "pnpm test", "pnpm lint", "pnpm build", "yarn test", "npx tsc --noEmit", "tsc --noEmit",
+  "python --version", "python3 --version", "pytest", "python -m pytest", "ruff check", "mypy", "pyright",
+  "cargo check", "cargo test", "cargo build", "cargo clippy", "rustc --version",
+]
+
+[sandbox]
+writable_roots = []
+extra_writable = [
+  "$TMPDIR", "/tmp", "/private/tmp", "/private/var/folders",
+  "$GOCACHE", "$XDG_CACHE_HOME", "~/.cache", "~/Library/Caches",
+  "~/.npm/_cacache", "~/.pnpm-store", "~/.cargo/registry", "~/.rustup/tmp",
+]
+deny_read = [
+  "~/.ssh", "~/.aws", "~/.gnupg", "~/.config/gcloud", "~/.kube", "~/.docker/config.json",
+  "~/.netrc", "~/.pgpass", "~/.npmrc", "~/.pypirc", "~/Library/Keychains",
+]
+deny_write = [".git/hooks", ".git/config", ".agy-x/shadow", "agy-x.toml"]
+command_timeout = "0s"
+windows_shell = "powershell"
+escalation_ttl = "10m"
+
+[profiles.readonly]
+description = "Read-only exploration: no file writes, commands run in a read-only sandbox, no network."
+sandbox = "read-only"
+network = false
+approval = "on-request"
+fail_mode = "closed"
+wrap_on_ask = true
+gate = false
+
+[profiles.dev]
+description = "Silent sandboxed execution; on a sandbox or network denial, ask once for a targeted elevated retry."
+sandbox = "workspace-write"
+network = false
+approval = "on-failure"
+fail_mode = "open"
+wrap_on_ask = false
+gate = true
+
+[profiles.strict]
+description = "Only safe commands run unattended; everything else asks, and stays sandboxed after approval."
+sandbox = "workspace-write"
+network = false
+approval = "untrusted"
+fail_mode = "closed"
+wrap_on_ask = true
+gate = true
+
+[profiles.ci]
+description = "Headless: no human in the loop. Anything that would ask is denied."
+sandbox = "workspace-write"
+network = false
+approval = "never"
+fail_mode = "closed"
+wrap_on_ask = true
+gate = true
+
+[executables]
+python = "python3"
+"python3.11" = "python3"
+"python3.12" = "python3"
+"python3.13" = "python3"
+nodejs = "node"
+
+[gate]
+enabled = true
+timeout = "120s"
+max_attempts = 3
+max_report_bytes = 6000
+
+[[gate.checks]]
+name = "go-vet"
+languages = ["go"]
+match = ["**/*.go"]
+require_file = "go.mod"
+command = "go vet {packages}"
+timeout = "90s"
+
+[[gate.checks]]
+name = "go-test"
+languages = ["go"]
+match = ["**/*.go"]
+require_file = "go.mod"
+command = "go test -count=1 {packages}"
+timeout = "120s"
+
+[[gate.checks]]
+name = "tsc"
+languages = ["typescript"]
+match = ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"]
+require_file = "tsconfig.json"
+command = "npx --no-install tsc --noEmit -p ."
+timeout = "120s"
+
+[[gate.checks]]
+name = "eslint"
+languages = ["typescript", "javascript"]
+match = ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs"]
+require_file = "node_modules/.bin/eslint"
+command = "npx --no-install eslint --no-warn-ignored {files}"
+timeout = "90s"
+
+[[gate.checks]]
+name = "ruff"
+languages = ["python"]
+match = ["**/*.py"]
+command = "ruff check {files}"
+timeout = "60s"
+
+[[gate.checks]]
+name = "cargo-check"
+languages = ["rust"]
+match = ["**/*.rs", "**/Cargo.toml"]
+require_file = "Cargo.toml"
+command = "cargo check --quiet --message-format short"
+timeout = "180s"
+
+[memory]
+enabled = true
+top_k = 6
+max_inject_bytes = 4000
+govern_interval = "30m"
+staging_threshold = 20
+min_utility = 0.15
+stale_after = "72h"
+archive_after = "720h"
+require_approval = false
+
+[codeintel]
+enabled = true
+idle_ttl = "15m"
+max_servers = 6
+
+[codeintel.servers.go]
+command = ["gopls", "serve"]
+extensions = [".go"]
+language_id = "go"
+root_markers = ["go.work", "go.mod"]
+
+[codeintel.servers.typescript]
+command = ["typescript-language-server", "--stdio"]
+extensions = [".ts", ".tsx", ".js", ".jsx", ".mts", ".cts", ".mjs", ".cjs"]
+language_id = "typescript"
+root_markers = ["tsconfig.json", "jsconfig.json", "package.json"]
+
+[codeintel.servers.python]
+command = ["pyright-langserver", "--stdio"]
+extensions = [".py", ".pyi"]
+language_id = "python"
+root_markers = ["pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", "pyrightconfig.json"]
+
+[codeintel.servers.rust]
+command = ["rust-analyzer"]
+extensions = [".rs"]
+language_id = "rust"
+root_markers = ["Cargo.toml"]
+
+[transcript]
+large_read_bytes = 16384
+verbose_output_bytes = 8192
+probe_mcp = false
+context_window = 1000000
+
+[bridge]
+enabled = true
+include_global = true
+max_bytes = 12000
+sources = ["AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "CLAUDE.local.md", ".claude/rules", ".claude/skills", ".agents/rules"]
+
+[worktree]
+dir = ".agy-x/worktrees"
+branch_prefix = "agy-x/"
+max_active = 8
+verify_checks = []
+
+[daemon]
+idle_exit = "45m"
+reap_interval = "30s"
+conversation_idle = "15m"
+max_rss_mb = 80
+log_level = "info"
+pre_tool_budget = "150ms"

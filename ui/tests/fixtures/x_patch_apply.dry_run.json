@@ -1,0 +1,26 @@
+{
+  "args": {
+    "dry_run": true,
+    "patch": "--- a/README.md\n+++ b/README.md\n@@ -1,3 +1,3 @@\n # calc\n \n-A tiny module used by the agy-x UI tests (patched).\n+A tiny module.\n"
+  },
+  "isError": false,
+  "text": "Dry run OK: 1 file(s), +1 -1. Nothing written.\n\ndiff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -1,3 +1,3 @@\n # calc\n \n-A tiny module used by the agy-x UI tests (patched).\n+A tiny module.\n",
+  "structuredContent": {
+    "card": "patch",
+    "data": {
+      "added": 1,
+      "diff": "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -1,3 +1,3 @@\n # calc\n \n-A tiny module used by the agy-x UI tests (patched).\n+A tiny module.\n",
+      "dryRun": true,
+      "files": [
+        {
+          "added": 1,
+          "op": "update",
+          "path": "README.md",
+          "removed": 1
+        }
+      ],
+      "removed": 1
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

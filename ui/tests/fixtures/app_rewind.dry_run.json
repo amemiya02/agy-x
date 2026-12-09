@@ -1,0 +1,20 @@
+{
+  "args": {
+    "dry_run": true
+  },
+  "isError": false,
+  "text": "Dry run: would rewind to 2721c0dd1bfe: 2 file(s) restored, 0 removed, 4 unchanged.\nrestored:\n  README.md\n  notes.txt",
+  "structuredContent": {
+    "card": "rewind",
+    "data": {
+      "dryRun": true,
+      "removed": null,
+      "restored": [
+        "README.md",
+        "notes.txt"
+      ],
+      "target": "2721c0dd1bfe78dc91f3d0241a8f699743a9e6bc"
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

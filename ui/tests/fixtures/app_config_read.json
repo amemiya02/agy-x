@@ -1,0 +1,686 @@
+{
+  "args": {},
+  "isError": false,
+  "text": "$ROOT/ws/agy-x.toml: 0 issue(s)",
+  "structuredContent": {
+    "card": "config",
+    "data": {
+      "config": {
+        "bridge": {
+          "enabled": true,
+          "include_global": true,
+          "max_bytes": 12000,
+          "sources": [
+            "AGENTS.md",
+            "AGENTS.override.md",
+            "CLAUDE.md",
+            "CLAUDE.local.md",
+            ".claude/rules",
+            ".claude/skills",
+            ".agents/rules"
+          ]
+        },
+        "codeintel": {
+          "enabled": true,
+          "idle_ttl": "15m0s",
+          "max_servers": 6,
+          "servers": {
+            "go": {
+              "command": [
+                "gopls",
+                "serve"
+              ],
+              "extensions": [
+                ".go"
+              ],
+              "language_id": "go",
+              "root_markers": [
+                "go.work",
+                "go.mod"
+              ]
+            },
+            "python": {
+              "command": [
+                "pyright-langserver",
+                "--stdio"
+              ],
+              "extensions": [
+                ".py",
+                ".pyi"
+              ],
+              "language_id": "python",
+              "root_markers": [
+                "pyproject.toml",
+                "setup.py",
+                "setup.cfg",
+                "requirements.txt",
+                "pyrightconfig.json"
+              ]
+            },
+            "rust": {
+              "command": [
+                "rust-analyzer"
+              ],
+              "extensions": [
+                ".rs"
+              ],
+              "language_id": "rust",
+              "root_markers": [
+                "Cargo.toml"
+              ]
+            },
+            "typescript": {
+              "command": [
+                "typescript-language-server",
+                "--stdio"
+              ],
+              "extensions": [
+                ".ts",
+                ".tsx",
+                ".js",
+                ".jsx",
+                ".mts",
+                ".cts",
+                ".mjs",
+                ".cjs"
+              ],
+              "language_id": "typescript",
+              "root_markers": [
+                "tsconfig.json",
+                "jsconfig.json",
+                "package.json"
+              ]
+            }
+          }
+        },
+        "daemon": {
+          "conversation_idle": "15m0s",
+          "idle_exit": "45m0s",
+          "log_level": "info",
+          "max_rss_mb": 80,
+          "pre_tool_budget": "150ms",
+          "reap_interval": "30s"
+        },
+        "executables": {
+          "nodejs": "node",
+          "python": "python3",
+          "python3.11": "python3",
+          "python3.12": "python3",
+          "python3.13": "python3"
+        },
+        "gate": {
+          "checks": [
+            {
+              "command": "go vet {packages}",
+              "languages": [
+                "go"
+              ],
+              "match": [
+                "**/*.go"
+              ],
+              "name": "go-vet",
+              "require_file": "go.mod",
+              "timeout": "1m30s"
+            },
+            {
+              "command": "go test -count=1 {packages}",
+              "languages": [
+                "go"
+              ],
+              "match": [
+                "**/*.go"
+              ],
+              "name": "go-test",
+              "require_file": "go.mod",
+              "timeout": "2m0s"
+            },
+            {
+              "command": "npx --no-install tsc --noEmit -p .",
+              "languages": [
+                "typescript"
+              ],
+              "match": [
+                "**/*.ts",
+                "**/*.tsx",
+                "**/*.mts",
+                "**/*.cts"
+              ],
+              "name": "tsc",
+              "require_file": "tsconfig.json",
+              "timeout": "2m0s"
+            },
+            {
+              "command": "npx --no-install eslint --no-warn-ignored {files}",
+              "languages": [
+                "typescript",
+                "javascript"
+              ],
+              "match": [
+                "**/*.ts",
+                "**/*.tsx",
+                "**/*.js",
+                "**/*.jsx",
+                "**/*.mjs",
+                "**/*.cjs"
+              ],
+              "name": "eslint",
+              "require_file": "node_modules/.bin/eslint",
+              "timeout": "1m30s"
+            },
+            {
+              "command": "ruff check {files}",
+              "languages": [
+                "python"
+              ],
+              "match": [
+                "**/*.py"
+              ],
+              "name": "ruff",
+              "timeout": "1m0s"
+            },
+            {
+              "command": "cargo check --quiet --message-format short",
+              "languages": [
+                "rust"
+              ],
+              "match": [
+                "**/*.rs",
+                "**/Cargo.toml"
+              ],
+              "name": "cargo-check",
+              "require_file": "Cargo.toml",
+              "timeout": "3m0s"
+            },
+            {
+              "command": "! grep -Hn TODO {files}",
+              "match": [
+                "**/*.txt"
+              ],
+              "name": "no-todo",
+              "timeout": "20s"
+            }
+          ],
+          "enabled": true,
+          "max_attempts": 3,
+          "max_report_bytes": 6000,
+          "timeout": "2m0s"
+        },
+        "memory": {
+          "archive_after": "720h0m0s",
+          "enabled": true,
+          "govern_interval": "30m0s",
+          "max_inject_bytes": 4000,
+          "min_utility": 0.15,
+          "require_approval": false,
+          "staging_threshold": 20,
+          "stale_after": "72h0m0s",
+          "top_k": 6
+        },
+        "profile": "dev",
+        "profiles": {
+          "ci": {
+            "approval": "never",
+            "description": "Headless: no human in the loop. Anything that would ask is denied.",
+            "fail_mode": "closed",
+            "gate": true,
+            "network": false,
+            "sandbox": "workspace-write",
+            "wrap_on_ask": true
+          },
+          "dev": {
+            "approval": "on-failure",
+            "description": "Silent sandboxed execution; on a sandbox or network denial, ask once for a targeted elevated retry.",
+            "fail_mode": "open",
+            "gate": true,
+            "network": false,
+            "sandbox": "workspace-write",
+            "wrap_on_ask": false
+          },
+          "readonly": {
+            "approval": "on-request",
+            "description": "Read-only exploration: no file writes, commands run in a read-only sandbox, no network.",
+            "fail_mode": "closed",
+            "gate": false,
+            "network": false,
+            "sandbox": "read-only",
+            "wrap_on_ask": true
+          },
+          "strict": {
+            "approval": "untrusted",
+            "description": "Only safe commands run unattended; everything else asks, and stays sandboxed after approval.",
+            "fail_mode": "closed",
+            "gate": true,
+            "network": false,
+            "sandbox": "workspace-write",
+            "wrap_on_ask": true
+          }
+        },
+        "rules": [
+          {
+            "commands": [
+              "git push --force",
+              "git push -f",
+              "git push --force-with-lease",
+              "git push --force-if-includes",
+              "git push --mirror",
+              "git push --delete",
+              "git push -d",
+              "git push --prune"
+            ],
+            "decision": "force_ask",
+            "description": "Force pushes, remote branch deletion and mirror pushes rewrite shared history.",
+            "id": "managed.git-force-push",
+            "managed": true,
+            "reason": "Force-push / remote ref deletion rewrites shared history and always needs explicit human approval.",
+            "tools": [
+              "command"
+            ]
+          },
+          {
+            "commands": [
+              "kubectl apply",
+              "kubectl delete",
+              "kubectl replace",
+              "kubectl patch",
+              "kubectl scale",
+              "kubectl rollout",
+              "kubectl drain",
+              "kubectl cordon",
+              "kubectl set",
+              "kubectl edit",
+              "kubectl create",
+              "helm install",
+              "helm upgrade",
+              "helm uninstall",
+              "helm rollback",
+              "helm delete",
+              "terraform apply",
+              "terraform destroy",
+              "terraform import",
+              "terraform state rm",
+              "terraform state mv",
+              "tofu apply",
+              "tofu destroy",
+              "pulumi up",
+              "pulumi destroy",
+              "cdk deploy",
+              "cdk destroy",
+              "vercel --prod",
+              "vercel deploy --prod",
+              "vercel promote",
+              "netlify deploy --prod",
+              "firebase deploy",
+              "fly deploy",
+              "flyctl deploy",
+              "heroku releases:rollback",
+              "gcloud app deploy",
+              "gcloud run deploy",
+              "gcloud functions deploy",
+              "gcloud deploy",
+              "aws cloudformation deploy",
+              "aws cloudformation delete-stack",
+              "aws s3 rm",
+              "aws s3 sync --delete",
+              "aws ecs update-service",
+              "aws lambda update-function-code",
+              "serverless deploy",
+              "sls deploy",
+              "sam deploy",
+              "eb deploy",
+              "ansible-playbook",
+              "docker push",
+              "wrangler deploy",
+              "wrangler publish"
+            ],
+            "decision": "force_ask",
+            "description": "Production deploys and infrastructure mutations.",
+            "id": "managed.production-deploy",
+            "managed": true,
+            "reason": "Deploys and infrastructure changes affect live systems and always need explicit human approval.",
+            "tools": [
+              "command"
+            ]
+          },
+          {
+            "commands": [
+              "prisma migrate deploy",
+              "prisma migrate reset",
+              "prisma migrate resolve",
+              "prisma db push",
+              "prisma db execute",
+              "npx prisma migrate deploy",
+              "npx prisma migrate reset",
+              "npx prisma db push",
+              "rails db:migrate",
+              "rails db:rollback",
+              "rails db:drop",
+              "rails db:reset",
+              "rails db:schema:load",
+              "rake db:migrate",
+              "rake db:rollback",
+              "rake db:drop",
+              "bin/rails db:migrate",
+              "alembic upgrade",
+              "alembic downgrade",
+              "flyway migrate",
+              "flyway clean",
+              "liquibase update",
+              "liquibase rollback",
+              "knex migrate:latest",
+              "knex migrate:rollback",
+              "sequelize db:migrate",
+              "npx sequelize db:migrate",
+              "python manage.py migrate",
+              "python3 manage.py migrate",
+              "django-admin migrate",
+              "goose up",
+              "goose down",
+              "goose reset",
+              "migrate up",
+              "migrate down",
+              "migrate drop",
+              "atlas migrate apply",
+              "atlas schema apply",
+              "drizzle-kit push",
+              "drizzle-kit migrate",
+              "supabase db push",
+              "supabase db reset",
+              "dbmate up",
+              "dbmate down",
+              "dbmate drop",
+              "typeorm migration:run",
+              "npx typeorm migration:run",
+              "mikro-orm migration:up"
+            ],
+            "decision": "force_ask",
+            "description": "Database schema migrations and destructive data operations.",
+            "id": "managed.db-migration",
+            "managed": true,
+            "reason": "Database migrations can be irreversible and always need explicit human approval.",
+            "tools": [
+              "command"
+            ]
+          },
+          {
+            "decision": "force_ask",
+            "description": "Reading credential files (.env, keys, cloud credentials).",
+            "except_paths": [
+              "**/.env.example",
+              "**/.env.sample",
+              "**/.env.template",
+              "**/.env.dist",
+              "**/.env.defaults",
+              "**/*.example.env",
+              "**/*.pub",
+              "**/id_rsa.pub",
+              "**/id_ed25519.pub"
+            ],
+            "id": "managed.secret-read",
+            "managed": true,
+            "paths": [
+              "**/.env",
+              "**/.env.*",
+              "**/*.env",
+              "**/*.pem",
+              "**/*.key",
+              "**/*.p12",
+              "**/*.pfx",
+              "**/*.jks",
+              "**/*.keystore",
+              "**/id_rsa",
+              "**/id_rsa.*",
+              "**/id_dsa",
+              "**/id_ecdsa",
+              "**/id_ed25519",
+              "**/id_ed25519.*",
+              "**/credentials",
+              "**/credentials.json",
+              "**/credentials.*",
+              "**/service-account*.json",
+              "**/*-sa-key.json",
+              "**/client_secret*.json",
+              "**/secrets.*",
+              "**/.secrets",
+              "**/.secrets/**",
+              "**/.netrc",
+              "**/.pgpass",
+              "**/.npmrc",
+              "**/.pypirc",
+              "**/.git-credentials",
+              "**/.ssh/**",
+              "**/.aws/**",
+              "**/.gnupg/**",
+              "**/.kube/config",
+              "**/.docker/config.json",
+              "**/.config/gcloud/**",
+              "**/terraform.tfstate",
+              "**/terraform.tfstate.backup",
+              "**/*.tfvars"
+            ],
+            "reason": "This reads a credentials file; secrets must not enter the model context without explicit human approval.",
+            "tools": [
+              "read",
+              "command",
+              "write"
+            ]
+          },
+          {
+            "commands": [
+              "mkfs",
+              "mkfs.ext4",
+              "mkfs.xfs",
+              "mkfs.vfat",
+              "diskutil eraseDisk",
+              "diskutil eraseVolume",
+              "diskutil zeroDisk",
+              "format c:",
+              "shutdown",
+              "reboot",
+              "halt",
+              "poweroff",
+              "init 0",
+              "init 6"
+            ],
+            "decision": "deny",
+            "description": "System-destroying commands.",
+            "id": "managed.destructive-system",
+            "managed": true,
+            "reason": "This command can destroy the system or the home directory and is never allowed.",
+            "tools": [
+              "command"
+            ]
+          },
+          {
+            "decision": "force_ask",
+            "description": "Piping downloaded content into an interpreter (curl | sh).",
+            "id": "managed.pipe-to-shell",
+            "managed": true,
+            "reason": "Executing code downloaded from the network is a supply-chain risk and needs explicit human approval.",
+            "tools": [
+              "command"
+            ]
+          },
+          {
+            "commands": [
+              "agy plugin disable agy-x",
+              "agy plugin uninstall agy-x",
+              "agy plugins disable agy-x",
+              "agy plugins uninstall agy-x",
+              "agy-x ctl trust",
+              "agy-x ctl profile",
+              "agy-x ctl shutdown",
+              "agy-x ctl init",
+              "agy-x daemon"
+            ],
+            "decision": "deny",
+            "description": "Disabling or modifying agy-x itself or its time machine.",
+            "id": "managed.agy-x-tamper",
+            "managed": true,
+            "paths": [
+              "**/.agy-x/shadow/**",
+              "**/plugins/agy-x/**",
+              "**/plugin_data/agy-x/**"
+            ],
+            "reason": "Modifying agy-x's own hooks, binary, policy store or shadow history is not allowed from inside a session.",
+            "tools": [
+              "write",
+              "command"
+            ]
+          },
+          {
+            "commands": [
+              "npm publish",
+              "pnpm publish",
+              "yarn publish",
+              "yarn npm publish",
+              "cargo publish",
+              "twine upload",
+              "python -m twine upload",
+              "poetry publish",
+              "gem push",
+              "gh release create",
+              "gh release upload",
+              "goreleaser release",
+              "mvn deploy",
+              "gradle publish",
+              "dotnet nuget push",
+              "pod trunk push"
+            ],
+            "decision": "force_ask",
+            "description": "Publishing packages and releases.",
+            "id": "managed.package-publish",
+            "managed": true,
+            "reason": "Publishing a package or release is public and irreversible; it needs explicit human approval.",
+            "tools": [
+              "command"
+            ]
+          }
+        ],
+        "safe_commands": [
+          "ls",
+          "pwd",
+          "cat",
+          "head",
+          "tail",
+          "wc",
+          "file",
+          "stat",
+          "tree",
+          "echo",
+          "grep",
+          "rg",
+          "ag",
+          "fd",
+          "find",
+          "which",
+          "type",
+          "date",
+          "uname",
+          "git status",
+          "git log",
+          "git diff",
+          "git show",
+          "git branch",
+          "git rev-parse",
+          "git blame",
+          "git ls-files",
+          "git remote -v",
+          "git tag --list",
+          "git stash list",
+          "go version",
+          "go env",
+          "go list",
+          "go vet",
+          "go build",
+          "go test",
+          "node --version",
+          "npm --version",
+          "npm ls",
+          "npm test",
+          "npm run test",
+          "npm run lint",
+          "npm run build",
+          "npm run typecheck",
+          "pnpm test",
+          "pnpm lint",
+          "pnpm build",
+          "yarn test",
+          "npx tsc --noEmit",
+          "tsc --noEmit",
+          "python --version",
+          "python3 --version",
+          "pytest",
+          "python -m pytest",
+          "ruff check",
+          "mypy",
+          "pyright",
+          "cargo check",
+          "cargo test",
+          "cargo build",
+          "cargo clippy",
+          "rustc --version"
+        ],
+        "sandbox": {
+          "command_timeout": "0s",
+          "deny_read": [
+            "~/.ssh",
+            "~/.aws",
+            "~/.gnupg",
+            "~/.config/gcloud",
+            "~/.kube",
+            "~/.docker/config.json",
+            "~/.netrc",
+            "~/.pgpass",
+            "~/.npmrc",
+            "~/.pypirc",
+            "~/Library/Keychains"
+          ],
+          "deny_write": [
+            ".git/hooks",
+            ".git/config",
+            ".agy-x/shadow",
+            "agy-x.toml"
+          ],
+          "escalation_ttl": "10m0s",
+          "extra_writable": [
+            "$TMPDIR",
+            "/tmp",
+            "/private/tmp",
+            "/private/var/folders",
+            "$GOCACHE",
+            "$XDG_CACHE_HOME",
+            "~/.cache",
+            "~/Library/Caches",
+            "~/.npm/_cacache",
+            "~/.pnpm-store",
+            "~/.cargo/registry",
+            "~/.rustup/tmp"
+          ],
+          "windows_shell": "powershell",
+          "writable_roots": []
+        },
+        "transcript": {
+          "context_window": 1000000,
+          "large_read_bytes": 16384,
+          "probe_mcp": false,
+          "verbose_output_bytes": 8192
+        },
+        "version": 1,
+        "worktree": {
+          "branch_prefix": "agy-x/",
+          "dir": ".agy-x/worktrees",
+          "max_active": 8,
+          "verify_checks": []
+        }
+      },
+      "content": "version = 1\nprofile = \"dev\"\n\n[gate]\nenabled = true\nmax_attempts = 3\n\n[[gate.checks]]\nname = \"no-todo\"\nmatch = [\"**/*.txt\"]\ncommand = \"! grep -Hn TODO {files}\"\ntimeout = \"20s\"\n",
+      "exists": true,
+      "hash": "c73c3c247264",
+      "issues": null,
+      "layer": "workspace",
+      "path": "$ROOT/ws/agy-x.toml",
+      "trusted": true
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "args": {},
+  "isError": false,
+  "text": "Opened the agy-x dashboard on the worktrees tab (1 worktree(s), 2 memory item(s)).",
+  "structuredContent": {
+    "card": "dashboard",
+    "data": {
+      "counts": {
+        "memory": {
+          "active": 2,
+          "staged": 0
+        },
+        "worktrees": {
+          "active": 1
+        }
+      },
+      "tab": "worktrees"
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

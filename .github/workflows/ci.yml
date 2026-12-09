@@ -1,0 +1,247 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CGO_ENABLED: "0"
+  GOFLAGS: -mod=readonly
+  # The grammar subset the release links (Makefile TAGS, .goreleaser.yaml).
+  RELEASE_TAGS: grammar_subset grammar_subset_go grammar_subset_typescript grammar_subset_tsx grammar_subset_javascript grammar_subset_python grammar_subset_rust
+
+jobs:
+  go:
+    name: go (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          # End-to-end hook latency on shared runners: process start alone
+          # can exceed the 15 ms budget there, so the wall-clock bound is a
+          # regression guard. The daemon-side p99 (< 15 ms), agy-x's
+          # overhead over a bare process start (< 5 ms p50) and the RSS
+          # budget (< 80 MiB) are enforced unchanged on every OS.
+          - os: ubuntu-latest
+            perf_p99_ms: "30"
+          - os: macos-latest
+            perf_p99_ms: "45"
+          - os: windows-latest
+            perf_p99_ms: "90"
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Keep line endings
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Git identity for tests that commit
+        run: |
+          git config --global user.name "agy-x ci"
+          git config --global user.email "ci@agy-x.invalid"
+          git config --global init.defaultBranch main
+      - name: Verify modules
+        run: go mod verify
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -count=1 -timeout 20m ./...
+      - name: Code intelligence with the release grammar subset
+        run: go test -count=1 -tags "$RELEASE_TAGS" ./internal/codeintel/
+      - name: Race
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ] && ! command -v gcc >/dev/null 2>&1; then
+            echo "::warning::gcc is not on this Windows image; the race detector needs cgo. Race tests skipped on Windows."
+            exit 0
+          fi
+          CGO_ENABLED=1 go test -race -count=1 -timeout 30m ./...
+      - name: Contract and security suites
+        run: |
+          go test -count=1 ./test/contract/...
+          go test -count=1 ./test/security/... ./internal/policy/... ./internal/patcher/... ./internal/sandbox/...
+      - name: Chaos
+        # Run alone, so the hung-daemon test also holds its slowest call to the budget.
+        env:
+          AGYX_CHAOS_TIMING: "1"
+        run: go test -count=1 -v -timeout 10m ./test/chaos/...
+      - name: Stress
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ] && ! command -v gcc >/dev/null 2>&1; then
+            go test -count=1 -timeout 15m -run Stress ./internal/worktree/...
+          else
+            CGO_ENABLED=1 go test -race -count=1 -timeout 15m -run Stress ./internal/worktree/...
+          fi
+      - name: Performance (hook latency, daemon memory)
+        env:
+          AGYX_PERF: "1"
+          AGYX_PERF_P99_MS: ${{ matrix.perf_p99_ms }}
+        run: go test -count=1 -v -timeout 15m ./test/perf/
+
+  lint:
+    name: format and cross builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: gofmt
+        run: |
+          out=$(gofmt -l $(git ls-files '*.go'))
+          if [ -n "$out" ]; then
+            echo "::error::not gofmt-formatted:"; echo "$out"; exit 1
+          fi
+      - name: Cross builds and vet per OS
+        run: make cross
+      - name: Static binary
+        run: |
+          make build
+          if ldd bin/agy-x 2>&1 | grep -q "=>"; then
+            echo "::error::bin/agy-x is dynamically linked"; ldd bin/agy-x; exit 1
+          fi
+          ./bin/agy-x version
+
+  ui:
+    name: ui (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # The host-emulation scenario's quality gate runs POSIX tools, so
+        # the views' e2e suite runs on Linux and macOS; Windows is covered
+        # by the go job (MCP server, daemon, hooks).
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          package_json_file: ui/package.json
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "26"
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+      - name: Git identity for the scenario
+        run: |
+          git config --global user.name "agy-x ci"
+          git config --global user.email "ci@agy-x.invalid"
+          git config --global init.defaultBranch main
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm run typecheck
+      - name: Build the views
+        run: pnpm run build
+      - name: Embedded views match the sources
+        working-directory: .
+        run: |
+          if ! git diff --exit-code --stat -- internal/uiassets/dist; then
+            echo "::error::internal/uiassets/dist is out of date: run 'make ui' and commit the result"; exit 1
+          fi
+      - name: Unit tests
+        run: pnpm run test:unit
+      - name: Browser
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Host-emulation tests
+        env:
+          CI: "1"
+        run: pnpm run test:e2e
+      - name: Keep the traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-results-${{ matrix.os }}
+          path: ui/test-results/
+          retention-days: 7
+
+  release-check:
+    name: release dry run
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Git identity for tests that commit
+        run: |
+          git config --global user.name "agy-x ci"
+          git config --global user.email "ci@agy-x.invalid"
+          git config --global init.defaultBranch main
+      - name: goreleaser check
+        uses: goreleaser/goreleaser-action@e435ccd777264be153ace6237001ef4d979d3a7a # v6.4.0
+        with:
+          distribution: goreleaser
+          version: v2.20.5
+          args: check
+      - name: Snapshot build (unsigned, unpublished)
+        uses: goreleaser/goreleaser-action@e435ccd777264be153ace6237001ef4d979d3a7a # v6.4.0
+        with:
+          distribution: goreleaser
+          version: v2.20.5
+          args: release --snapshot --clean --skip=sign,publish
+      - name: Archives hold a loadable plugin
+        run: |
+          set -euo pipefail
+          ls -l dist/
+          test -s dist/agy-x_*_checksums.txt
+          (cd dist && sha256sum --ignore-missing -c agy-x_*_checksums.txt)
+          plugin=$(ls dist/agy-x-plugin_*_linux_amd64.tar.gz)
+          tar -tzf "$plugin" | sort > /tmp/plugin-files.txt
+          for f in agy-x/.antigravity-plugin/plugin.json agy-x/hooks.json agy-x/mcp_config.json agy-x/bin/agy-x agy-x/LICENSE agy-x/README.md; do
+            grep -qx "$f" /tmp/plugin-files.txt || { echo "::error::$f missing from $plugin"; cat /tmp/plugin-files.txt; exit 1; }
+          done
+          for dir in agy-x/rules/ agy-x/agents/ agy-x/skills/ agy-x/assets/; do
+            grep -q "^$dir" /tmp/plugin-files.txt || { echo "::error::$dir missing from $plugin"; exit 1; }
+          done
+          for zip in dist/agy-x-plugin_*_windows_*.zip; do
+            unzip -l "$zip" | grep -q "agy-x/bin/agy-x.exe" || { echo "::error::bin/agy-x.exe missing from $zip"; exit 1; }
+          done
+          mkdir -p /tmp/plugin && tar -xzf "$plugin" -C /tmp/plugin
+          # The extracted plugin's own binary checks its layout.
+          AGYX_DATA_DIR=/tmp/plugin-data /tmp/plugin/agy-x/bin/agy-x doctor --json --no-spawn > /tmp/doctor.json || true
+          python3 - /tmp/doctor.json <<'EOF'
+          import json, sys
+          report = json.load(open(sys.argv[1]))
+          checks = {c["id"]: c for c in report["checks"]}
+          plugin = checks["plugin"]
+          print("plugin layout:", plugin["status"], "-", plugin.get("detail", ""))
+          if plugin["status"] == "fail":
+              sys.exit("the packaged plugin fails doctor's layout check")
+          EOF

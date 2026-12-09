@@ -1,0 +1,10 @@
+{
+  "args": {
+    "profile": "no-such-profile"
+  },
+  "isError": true,
+  "text": "unknown profile \"no-such-profile\" (available: [readonly dev strict ci])",
+  "structuredContent": {
+    "error": "unknown profile \"no-such-profile\" (available: [readonly dev strict ci])"
+  }
+}

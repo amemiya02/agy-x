@@ -1,0 +1,32 @@
+{
+  "agy-x": {
+    "SessionStart": [
+      { "type": "command", "command": "\"bin/agy-x\" hook SessionStart", "timeout": 10 }
+    ],
+    "PreInvocation": [
+      { "type": "command", "command": "\"bin/agy-x\" hook PreInvocation", "timeout": 5 }
+    ],
+    "PostInvocation": [
+      { "type": "command", "command": "\"bin/agy-x\" hook PostInvocation", "timeout": 5 }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          { "type": "command", "command": "\"bin/agy-x\" hook PreToolUse", "timeout": 5 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          { "type": "command", "command": "\"bin/agy-x\" hook PostToolUse", "timeout": 5 }
+        ]
+      }
+    ],
+    "Stop": [
+      { "type": "command", "command": "\"bin/agy-x\" hook Stop", "timeout": 300 }
+    ]
+  }
+}

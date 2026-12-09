@@ -1,0 +1,274 @@
+{
+  "args": {
+    "conversation_id": "conv-ui-0001"
+  },
+  "isError": false,
+  "text": "",
+  "structuredContent": {
+    "card": "xray",
+    "data": {
+      "note": "",
+      "report": {
+        "cacheBusts": [],
+        "cacheHitRatio": 0.42913385826771655,
+        "compactions": [],
+        "composition": [
+          {
+            "bytes": 0,
+            "category": "unattributed",
+            "pct": 60.651612903225804,
+            "steps": 1,
+            "tokens": 18802
+          },
+          {
+            "bytes": 0,
+            "category": "system prompt & tools",
+            "pct": 24.31935483870968,
+            "steps": 1,
+            "tokens": 7539
+          },
+          {
+            "bytes": 17782,
+            "category": "mcp:agy-x",
+            "pct": 14.341935483870968,
+            "steps": 1,
+            "tokens": 4446
+          },
+          {
+            "bytes": 573,
+            "category": "model",
+            "pct": 0.46774193548387094,
+            "steps": 5,
+            "tokens": 145
+          },
+          {
+            "bytes": 148,
+            "category": "file reads",
+            "pct": 0.12258064516129032,
+            "steps": 2,
+            "tokens": 38
+          },
+          {
+            "bytes": 58,
+            "category": "user",
+            "pct": 0.04838709677419355,
+            "steps": 1,
+            "tokens": 15
+          },
+          {
+            "bytes": 41,
+            "category": "tool:run_command",
+            "pct": 0.035483870967741936,
+            "steps": 1,
+            "tokens": 11
+          },
+          {
+            "bytes": 14,
+            "category": "tool:edit_file",
+            "pct": 0.012903225806451613,
+            "steps": 1,
+            "tokens": 4
+          }
+        ],
+        "contextWindow": 1000000,
+        "conversationId": "conv-ui-0001",
+        "lastInputTokens": 31000,
+        "liveFrom": 0,
+        "model": "test-model-pro",
+        "offenders": [
+          {
+            "bytes": 74,
+            "count": 2,
+            "kind": "repeated_read",
+            "note": "1 of 2 repeated with nothing changed in between",
+            "step": 4,
+            "target": "$ROOT/ws/calc.go",
+            "tokens": 19,
+            "tool": "view_file",
+            "turn": 1
+          }
+        ],
+        "recentTurns": [
+          {
+            "cacheReadTokens": 54500,
+            "endedAt": "2026-12-01T09:00:15Z",
+            "firstStep": 0,
+            "index": 1,
+            "inputTokens": 72500,
+            "lastStep": 9,
+            "modelLatency": 6000000000,
+            "outputTokens": 1020,
+            "startedAt": "2026-12-01T09:00:01.5Z",
+            "steps": 10,
+            "toolCalls": 4,
+            "toolErrors": 0,
+            "toolLatency": 6000000000,
+            "userInput": "Add Mul to calc and make sure the notes have no TODO left."
+          }
+        ],
+        "repeats": [
+          {
+            "bytes": 74,
+            "count": 2,
+            "kind": "read",
+            "redundant": 1,
+            "steps": [
+              2,
+              4
+            ],
+            "target": "$ROOT/ws/calc.go",
+            "tokens": 19
+          }
+        ],
+        "steps": 10,
+        "suggestions": [
+          "…/agyx-ui-sFMl6w/ws/calc.go was read 2 times (1 with nothing changed in between, ~19 tokens): reuse the earlier result.",
+          "MCP tool schemas cost ~4.4k tokens on every request (26 tools; largest: agy-x with 26 tools, ~4.4k): disable unused servers or tools."
+        ],
+        "totals": {
+          "argsBytes": 447,
+          "baselineTokens": 11985,
+          "cacheBustTokens": 0,
+          "cacheBusts": 0,
+          "cacheReadTokens": 54500,
+          "compactions": 0,
+          "contentBytes": 387,
+          "inputTokens": 72500,
+          "modelLatency": 6000000000,
+          "outputTokens": 1020,
+          "responses": 5,
+          "steps": 10,
+          "thinkingBytes": 0,
+          "toolCalls": 4,
+          "toolErrors": 0,
+          "toolLatency": 6000000000,
+          "toolOutputBytes": 203,
+          "toolOutputs": 4,
+          "userInputs": 1
+        },
+        "turns": 1,
+        "usedPct": 3.1,
+        "waterfall": [
+          {
+            "durationMs": 0,
+            "kind": "user",
+            "offsetMs": 0,
+            "start": "2026-12-01T09:00:01.5Z",
+            "status": "DONE",
+            "step": 0,
+            "tokens": 15,
+            "turn": 1
+          },
+          {
+            "durationMs": 1500,
+            "kind": "model",
+            "offsetMs": 1500,
+            "promptTokens": 12000,
+            "start": "2026-12-01T09:00:03Z",
+            "status": "DONE",
+            "step": 1,
+            "tokens": 300,
+            "tool": "view_file",
+            "turn": 1
+          },
+          {
+            "durationMs": 1500,
+            "kind": "tool",
+            "offsetMs": 3000,
+            "start": "2026-12-01T09:00:04.5Z",
+            "status": "DONE",
+            "step": 2,
+            "target": "$ROOT/ws/calc.go",
+            "tokens": 19,
+            "tool": "view_file",
+            "turn": 1
+          },
+          {
+            "durationMs": 1500,
+            "kind": "model",
+            "offsetMs": 4500,
+            "promptTokens": 25500,
+            "start": "2026-12-01T09:00:06Z",
+            "status": "DONE",
+            "step": 3,
+            "tokens": 200,
+            "tool": "view_file",
+            "turn": 1
+          },
+          {
+            "durationMs": 1500,
+            "kind": "tool",
+            "offsetMs": 6000,
+            "start": "2026-12-01T09:00:07.5Z",
+            "status": "DONE",
+            "step": 4,
+            "target": "$ROOT/ws/calc.go",
+            "tokens": 19,
+            "tool": "view_file",
+            "turn": 1
+          },
+          {
+            "durationMs": 1500,
+            "kind": "model",
+            "offsetMs": 7500,
+            "promptTokens": 28500,
+            "start": "2026-12-01T09:00:09Z",
+            "status": "DONE",
+            "step": 5,
+            "tokens": 250,
+            "tool": "edit_file",
+            "turn": 1
+          },
+          {
+            "durationMs": 1500,
+            "kind": "tool",
+            "offsetMs": 9000,
+            "start": "2026-12-01T09:00:10.5Z",
+            "status": "DONE",
+            "step": 6,
+            "target": "$ROOT/ws/calc.go",
+            "tokens": 4,
+            "tool": "edit_file",
+            "turn": 1
+          },
+          {
+            "durationMs": 1500,
+            "kind": "model",
+            "offsetMs": 10500,
+            "promptTokens": 30000,
+            "start": "2026-12-01T09:00:12Z",
+            "status": "DONE",
+            "step": 7,
+            "tokens": 150,
+            "tool": "run_command",
+            "turn": 1
+          },
+          {
+            "durationMs": 1500,
+            "kind": "tool",
+            "offsetMs": 12000,
+            "start": "2026-12-01T09:00:13.5Z",
+            "status": "DONE",
+            "step": 8,
+            "target": "go test ./...",
+            "tokens": 11,
+            "tool": "run_command",
+            "turn": 1
+          },
+          {
+            "durationMs": 0,
+            "kind": "model",
+            "offsetMs": 13500,
+            "promptTokens": 31000,
+            "start": "2026-12-01T09:00:15Z",
+            "status": "DONE",
+            "step": 9,
+            "tokens": 120,
+            "turn": 1
+          }
+        ]
+      }
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

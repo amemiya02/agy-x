@@ -1,0 +1,19 @@
+{
+  "args": {
+    "key": "fixture:k",
+    "value": {
+      "v": {
+        "tab": "steps"
+      }
+    }
+  },
+  "isError": false,
+  "text": "saved",
+  "structuredContent": {
+    "data": {
+      "key": "fixture:k",
+      "saved": true
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

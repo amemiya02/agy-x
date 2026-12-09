@@ -1,0 +1,44 @@
+{
+  "args": {
+    "question": "What does calc.go export?"
+  },
+  "isError": false,
+  "text": "Side question: What does calc.go export?\n\nGit:\n  branch main\n  HEAD 60f4b5ed90b5 init\n  4 uncommitted change(s)\n    README.md\n    calc.go\n    draft.txt\n    notes.txt\n\nProject memories:\n  #2 [fact] The calc package keeps one exported function per arithmetic operation.\n  #1 [convention] Run go vet ./... before committing in this repository.\n\nOutline:\n  calc.go:\n    function Add  L4-4  func Add(a, b int) int\n    function Sub  L7-7  func Sub(a, b int) int\n    function Mul  L10-10  func Mul(a, b int) int\n\n(Aside only: resume the current task afterwards.)",
+  "structuredContent": {
+    "card": "btw",
+    "data": {
+      "question": "What does calc.go export?",
+      "sections": [
+        {
+          "lines": [
+            "branch main",
+            "HEAD 60f4b5ed90b5 init",
+            "4 uncommitted change(s)",
+            "  README.md",
+            "  calc.go",
+            "  draft.txt",
+            "  notes.txt"
+          ],
+          "title": "Git"
+        },
+        {
+          "lines": [
+            "#2 [fact] The calc package keeps one exported function per arithmetic operation.",
+            "#1 [convention] Run go vet ./... before committing in this repository."
+          ],
+          "title": "Project memories"
+        },
+        {
+          "lines": [
+            "calc.go:",
+            "  function Add  L4-4  func Add(a, b int) int",
+            "  function Sub  L7-7  func Sub(a, b int) int",
+            "  function Mul  L10-10  func Mul(a, b int) int"
+          ],
+          "title": "Outline"
+        }
+      ]
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

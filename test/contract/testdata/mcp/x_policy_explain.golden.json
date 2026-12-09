@@ -1,0 +1,60 @@
+{
+  "card": "policy",
+  "data": {
+    "CommandHash": "d20c97f7d082",
+    "Decision": "force_ask",
+    "Network": false,
+    "Profile": "dev",
+    "Reason": "Force push to a remote rewrites shared history (managed rule managed.git-force-push); a human must approve. Detail: command \"git push --force origin main\" matches pattern \"git push --force\".",
+    "RuleID": "managed.git-force-push",
+    "SandboxMode": "workspace-write",
+    "Subject": {
+      "Bypass": false,
+      "Class": "command",
+      "Command": "git push --force origin main",
+      "Cwd": "$WS",
+      "Paths": [
+        "$WS/main",
+        "$WS/origin",
+        "$WS/push"
+      ],
+      "Tool": "run_command",
+      "WritePaths": null
+    },
+    "Trace": [
+      {
+        "Decision": "",
+        "Note": "tool run_command (class command), command \"git push --force origin main\", 3 path(s)",
+        "RuleID": "",
+        "Stage": "subject"
+      },
+      {
+        "Decision": "",
+        "Note": "1 simple command(s): git",
+        "RuleID": "",
+        "Stage": "analyze"
+      },
+      {
+        "Decision": "force_ask",
+        "Note": "command \"git push --force origin main\" matches pattern \"git push --force\"",
+        "RuleID": "managed.git-force-push",
+        "Stage": "managed"
+      },
+      {
+        "Decision": "allow",
+        "Note": "on-failure: run sandboxed",
+        "RuleID": "default",
+        "Stage": "default"
+      },
+      {
+        "Decision": "force_ask",
+        "Note": "wrap=false unsandboxed=false",
+        "RuleID": "managed.git-force-push",
+        "Stage": "final"
+      }
+    ],
+    "Unsandboxed": false,
+    "Wrap": false
+  },
+  "workspace": "$WS"
+}

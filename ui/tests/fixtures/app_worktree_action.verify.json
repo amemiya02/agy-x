@@ -1,0 +1,60 @@
+{
+  "args": {
+    "name": "feat-div",
+    "action": "verify"
+  },
+  "isError": false,
+  "text": "Quality gate: pass (3 check(s), 3 file(s), 86ms).\nagy-x quality gate: PASS (go-vet, go-test, no-todo; 3 file(s) in scope).\n\nChecks:\n- go-vet: PASS (80ms)\n  $ go vet .\n- go-test: PASS (60ms)\n  $ go test -count=1 .\n- no-todo: PASS (20ms)\n  $ ! grep -Hn TODO notes.txt\n",
+  "structuredContent": {
+    "card": "gate",
+    "data": {
+      "name": "feat-div",
+      "result": {
+        "checks": [
+          {
+            "command": "go vet .",
+            "duration": 80813791,
+            "exit_code": 0,
+            "files": [
+              "calc.go",
+              "div.go"
+            ],
+            "name": "go-vet",
+            "status": "pass"
+          },
+          {
+            "command": "go test -count=1 .",
+            "duration": 63067833,
+            "exit_code": 0,
+            "files": [
+              "calc.go",
+              "div.go"
+            ],
+            "name": "go-test",
+            "output": "?   \texample.com/calc\t[no test files]",
+            "status": "pass"
+          },
+          {
+            "command": "! grep -Hn TODO notes.txt",
+            "duration": 20374459,
+            "exit_code": 0,
+            "files": [
+              "notes.txt"
+            ],
+            "name": "no-todo",
+            "status": "pass"
+          }
+        ],
+        "duration": 86236542,
+        "files": [
+          "calc.go",
+          "div.go",
+          "notes.txt"
+        ],
+        "report": "agy-x quality gate: PASS (go-vet, go-test, no-todo; 3 file(s) in scope).\n\nChecks:\n- go-vet: PASS (80ms)\n  $ go vet .\n- go-test: PASS (60ms)\n  $ go test -count=1 .\n- no-todo: PASS (20ms)\n  $ ! grep -Hn TODO notes.txt\n",
+        "status": "pass"
+      }
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

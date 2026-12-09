@@ -1,0 +1,104 @@
+name: release
+
+# A pushed tag vX.Y.Z builds the six binaries and the six plugin archives,
+# writes the SHA-256 checksum file, signs it keyless with Sigstore (the
+# signature and certificate cover every archive through the checksums),
+# attaches an SPDX SBOM per archive and opens a draft GitHub release.
+#
+# Two jobs, so third-party code never runs next to the credentials: `verify`
+# runs the tests and the UI toolchain (npm packages, test binaries) with a
+# read-only token; `release` holds the OIDC token and the write token and
+# runs only goreleaser, cosign and syft, at pinned versions, with no caches
+# and no persisted git credentials. Actions are pinned by commit.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The tag matches the plugin manifest
+        run: |
+          want="${GITHUB_REF_NAME#v}"
+          have=$(python3 -c 'import json; print(json.load(open(".antigravity-plugin/plugin.json"))["version"])')
+          if [ "$want" != "$have" ]; then
+            echo "::error::tag $GITHUB_REF_NAME but .antigravity-plugin/plugin.json says $have"; exit 1
+          fi
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          package_json_file: ui/package.json
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "26"
+      - name: The embedded views match their sources
+        run: |
+          (cd ui && pnpm install --frozen-lockfile && pnpm run typecheck && pnpm run build)
+          git diff --exit-code --stat -- internal/uiassets/dist
+      - name: Git identity for tests that commit
+        run: |
+          git config --global user.name "agy-x release"
+          git config --global user.email "release@agy-x.invalid"
+          git config --global init.defaultBranch main
+      - name: Tests
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          go mod verify
+          go vet ./...
+          go test -count=1 -timeout 20m ./...
+
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write   # create the release and upload assets
+      id-token: write   # keyless signing: the OIDC token cosign exchanges
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
+        with:
+          cosign-release: v2.6.6
+      - uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          syft-version: v1.57.2
+      - name: Release
+        uses: goreleaser/goreleaser-action@e435ccd777264be153ace6237001ef4d979d3a7a # v6.4.0
+        with:
+          distribution: goreleaser
+          version: v2.20.5
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SYFT: "1"
+      - name: Verify the signature
+        run: |
+          set -euo pipefail
+          sums=$(ls dist/agy-x_*_checksums.txt)
+          cosign verify-blob \
+            --certificate "$sums.pem" --signature "$sums.sig" \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@${GITHUB_REF}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "$sums"
+          (cd dist && sha256sum -c "$(basename "$sums")" --ignore-missing)

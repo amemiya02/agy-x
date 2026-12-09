@@ -1,0 +1,94 @@
+{
+  "args": {
+    "conversation_id": "conv-ui-0001",
+    "limit": 5
+  },
+  "isError": false,
+  "text": "",
+  "structuredContent": {
+    "card": "transcript",
+    "data": {
+      "conversationId": "conv-ui-0001",
+      "nextCursor": "o5",
+      "steps": [
+        {
+          "cacheReadTokens": 0,
+          "contentBytes": 58,
+          "createdAt": 1796115601500,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "source": "USER_EXPLICIT",
+          "status": "DONE",
+          "step": 0,
+          "summary": "Add Mul to calc and make sure the notes have no TODO left.",
+          "turn": 1,
+          "type": "USER_INPUT"
+        },
+        {
+          "cacheReadTokens": 0,
+          "contentBytes": 116,
+          "createdAt": 1796115603000,
+          "inputTokens": 12000,
+          "model": "test-model-pro",
+          "outputTokens": 300,
+          "source": "MODEL",
+          "status": "DONE",
+          "step": 1,
+          "summary": "Reading calc.go first.",
+          "target": "[\"$ROOT/ws/calc.go\"]",
+          "tool": "view_file",
+          "turn": 1,
+          "type": "PLANNER_RESPONSE"
+        },
+        {
+          "cacheReadTokens": 0,
+          "contentBytes": 74,
+          "createdAt": 1796115604500,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "source": "SYSTEM",
+          "status": "DONE",
+          "step": 2,
+          "summary": "package calc",
+          "target": "$ROOT/ws/calc.go",
+          "tool": "view_file",
+          "turn": 1,
+          "type": "GENERIC"
+        },
+        {
+          "cacheReadTokens": 11500,
+          "contentBytes": 137,
+          "createdAt": 1796115606000,
+          "inputTokens": 14000,
+          "model": "test-model-pro",
+          "outputTokens": 200,
+          "source": "MODEL",
+          "status": "DONE",
+          "step": 3,
+          "summary": "Reading it again to check the doc comments.",
+          "target": "[\"$ROOT/ws/calc.go\"]",
+          "tool": "view_file",
+          "turn": 1,
+          "type": "PLANNER_RESPONSE"
+        },
+        {
+          "cacheReadTokens": 0,
+          "contentBytes": 74,
+          "createdAt": 1796115607500,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "source": "SYSTEM",
+          "status": "DONE",
+          "step": 4,
+          "summary": "package calc",
+          "target": "$ROOT/ws/calc.go",
+          "tool": "view_file",
+          "turn": 1,
+          "type": "GENERIC"
+        }
+      ],
+      "total": 10
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "args": {
+    "days": 30
+  },
+  "isError": false,
+  "text": "",
+  "structuredContent": {
+    "card": "analytics",
+    "data": {
+      "conversations": [
+        {
+          "cacheHitRatio": 0.7517241379310344,
+          "cacheReadTokens": 54500,
+          "conversations": 1,
+          "id": "conv-ui-0001",
+          "inputTokens": 72500,
+          "lastSeen": 1796718738842,
+          "model": "test-model-pro",
+          "outputTokens": 1020,
+          "title": "Add Mul to calc and make sure the notes have no TODO left.",
+          "turns": 1,
+          "workspace": "$ROOT/ws"
+        }
+      ],
+      "daily": [
+        {
+          "cacheHitRatio": 0.7517241379310344,
+          "cacheReadTokens": 54500,
+          "conversations": 1,
+          "day": "2026-12-01",
+          "inputTokens": 72500,
+          "outputTokens": 1020,
+          "turns": 1
+        }
+      ],
+      "days": 30,
+      "gateRuns": {
+        "fail": 1,
+        "pass": 1
+      },
+      "hookLatency": [
+        {
+          "count": 2,
+          "event": "PreInvocation",
+          "maxMs": 1.173,
+          "p50Ms": 1.173,
+          "p95Ms": 1.173,
+          "p99Ms": 1.173
+        },
+        {
+          "count": 5,
+          "event": "PreToolUse",
+          "maxMs": 91.04,
+          "p50Ms": 12.772,
+          "p95Ms": 91.04,
+          "p99Ms": 91.04
+        },
+        {
+          "count": 1,
+          "event": "SessionStart",
+          "maxMs": 1.713,
+          "p50Ms": 1.713,
+          "p95Ms": 1.713,
+          "p99Ms": 1.713
+        },
+        {
+          "count": 2,
+          "event": "Stop",
+          "maxMs": 58.88,
+          "p50Ms": 58.88,
+          "p95Ms": 58.88,
+          "p99Ms": 58.88
+        }
+      ],
+      "models": [
+        {
+          "cacheHitRatio": 0.7517241379310344,
+          "cacheReadTokens": 54500,
+          "conversations": 1,
+          "inputTokens": 72500,
+          "model": "test-model-pro",
+          "outputTokens": 1020,
+          "turns": 5
+        }
+      ],
+      "policyDecisions": {
+        "allow": 3,
+        "force_ask": 2
+      },
+      "since": 1794126739879,
+      "totals": {
+        "cacheHitRatio": 0.7517241379310344,
+        "cacheReadTokens": 54500,
+        "conversations": 1,
+        "inputTokens": 72500,
+        "outputTokens": 1020,
+        "turns": 1
+      },
+      "workspace": "$ROOT/ws",
+      "workspaces": [
+        {
+          "cacheHitRatio": 0.7517241379310344,
+          "cacheReadTokens": 54500,
+          "conversations": 1,
+          "inputTokens": 72500,
+          "outputTokens": 1020,
+          "turns": 1,
+          "workspace": "$ROOT/ws"
+        }
+      ]
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

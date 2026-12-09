@@ -1,0 +1,114 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+project_name: agy-x
+
+# Tests run in the release workflow's read-only `verify` job (and in CI),
+# not here, next to the signing credentials.
+before:
+  hooks:
+    - go mod verify
+
+builds:
+  - id: agy-x
+    main: ./cmd/agy-x
+    binary: agy-x
+    env: [CGO_ENABLED=0]
+    flags: [-trimpath]
+    tags: &grammar_tags
+      - grammar_subset
+      - grammar_subset_go
+      - grammar_subset_typescript
+      - grammar_subset_tsx
+      - grammar_subset_javascript
+      - grammar_subset_python
+      - grammar_subset_rust
+    ldflags:
+      - -s -w
+      - -X github.com/agy-x/agy-x/internal/buildinfo.Version={{ .Version }}
+      - -X github.com/agy-x/agy-x/internal/buildinfo.Commit={{ .ShortCommit }}
+      - -X github.com/agy-x/agy-x/internal/buildinfo.Date={{ .CommitDate }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+  # Same binary laid out as the plugin expects (bin/agy-x next to hooks.json).
+  - id: agy-x-plugin
+    main: ./cmd/agy-x
+    binary: bin/agy-x
+    env: [CGO_ENABLED=0]
+    flags: [-trimpath]
+    tags: *grammar_tags
+    ldflags:
+      - -s -w
+      - -X github.com/agy-x/agy-x/internal/buildinfo.Version={{ .Version }}
+      - -X github.com/agy-x/agy-x/internal/buildinfo.Commit={{ .ShortCommit }}
+      - -X github.com/agy-x/agy-x/internal/buildinfo.Date={{ .CommitDate }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+
+archives:
+  # Bare binary archive (for PATH installs / doctor).
+  - id: binary
+    ids: [agy-x]
+    name_template: "agy-x_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files: [LICENSE, README.md]
+  # Ready-to-install plugin directory: plugin root with bin/agy-x inside.
+  - id: plugin
+    ids: [agy-x-plugin]
+    name_template: "agy-x-plugin_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    wrap_in_directory: agy-x
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    builds_info:
+      mode: 0755
+    files:
+      - src: .antigravity-plugin/plugin.json
+        dst: .antigravity-plugin/plugin.json
+      - hooks.json
+      - mcp_config.json
+      - rules/**/*
+      - agents/**/*
+      - skills/**/*
+      - assets/**/*
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: "agy-x_{{ .Version }}_checksums.txt"
+  algorithm: sha256
+
+signs:
+  # Keyless Sigstore signature over the checksum file (covers every archive).
+  - id: cosign
+    cmd: cosign
+    signature: "${artifact}.sig"
+    certificate: "${artifact}.pem"
+    args:
+      - sign-blob
+      - --yes
+      - --output-certificate=${certificate}
+      - --output-signature=${signature}
+      - ${artifact}
+    artifacts: checksum
+
+sboms:
+  - artifacts: archive
+    disable: "{{ not (envOrDefault \"SYFT\" \"\") }}"
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  sort: asc
+  filters:
+    exclude: ["^docs:", "^test:", "^chore:"]
+
+release:
+  draft: true
+  prerelease: auto

@@ -1,0 +1,23 @@
+{
+  "args": {
+    "name": "feat-div",
+    "dry_run": true,
+    "skip_verify": true
+  },
+  "isError": false,
+  "text": "dry run: would merge 1 commit(s) from agy-x/feat-div into main, changing 1 file(s)",
+  "structuredContent": {
+    "card": "worktree-merge",
+    "data": {
+      "name": "feat-div",
+      "result": {
+        "CheckpointID": "",
+        "Commit": "",
+        "Conflicts": null,
+        "Merged": false,
+        "Summary": "dry run: would merge 1 commit(s) from agy-x/feat-div into main, changing 1 file(s)"
+      }
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "args": {
+    "limit": 5
+  },
+  "isError": false,
+  "text": "5 log entries",
+  "structuredContent": {
+    "card": "logs",
+    "data": {
+      "entries": [
+        {
+          "attrs": {
+            "component": "worktree",
+            "head": "1b1e7ad7c571df751b11636267e1e8cae81253de",
+            "name": "feat-div",
+            "status": "pass"
+          },
+          "level": "INFO",
+          "msg": "worktree: verified",
+          "time": "2026-12-08T17:32:19.779951+09:00"
+        },
+        {
+          "attrs": {
+            "base": "main",
+            "branch": "agy-x/feat-div",
+            "component": "worktree",
+            "name": "feat-div",
+            "workspace": "$ROOT/ws"
+          },
+          "level": "INFO",
+          "msg": "worktree: created",
+          "time": "2026-12-08T17:32:19.01254+09:00"
+        },
+        {
+          "attrs": {
+            "startup_ms": 25
+          },
+          "level": "INFO",
+          "msg": "daemon ready",
+          "time": "2026-12-08T17:32:18.491083+09:00"
+        },
+        {
+          "attrs": {
+            "available": true,
+            "detail": "sandbox-exec applied a deny-by-default profile",
+            "mechanism": "seatbelt",
+            "network": true
+          },
+          "level": "INFO",
+          "msg": "sandbox capabilities",
+          "time": "2026-12-08T17:32:18.488795+09:00"
+        },
+        {
+          "attrs": {
+            "endpoint": "$ROOT/data/run/agy-x.sock",
+            "pid": 46850,
+            "version": "0.1.0-dev"
+          },
+          "level": "INFO",
+          "msg": "daemon starting",
+          "time": "2026-12-08T17:32:18.466712+09:00"
+        }
+      ],
+      "nextCursor": "",
+      "path": "$ROOT/data/logs/daemon.log"
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "args": {
+    "path": "$ROOT/ws/agy-x.toml",
+    "edits": [
+      {
+        "op": "set",
+        "path": [
+          "profile"
+        ],
+        "value": "no-such-profile"
+      }
+    ]
+  },
+  "isError": false,
+  "text": "$ROOT/ws/agy-x.toml: 1 issue(s), 1 error(s)",
+  "structuredContent": {
+    "card": "config",
+    "data": {
+      "content": "version = 1\nprofile = \"no-such-profile\"\n\n[gate]\nenabled = true\nmax_attempts = 3\n\n[[gate.checks]]\nname = \"no-todo\"\nmatch = [\"**/*.txt\"]\ncommand = \"! grep -Hn TODO {files}\"\ntimeout = \"20s\"\n",
+      "hash": "68026caa0e34",
+      "issues": [
+        {
+          "message": "default profile \"no-such-profile\" is not defined",
+          "path": "profile",
+          "severity": "error"
+        }
+      ],
+      "path": "$ROOT/ws/agy-x.toml",
+      "valid": false
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

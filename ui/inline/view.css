@@ -1,0 +1,12 @@
+/* Inline card: transparent over the chat, compact. */
+html, body { background: transparent; }
+.x-inline { padding: 8px 10px; }
+.x-inline-body { overflow: hidden; }
+.x-inline-body.x-open { overflow: auto; }
+.x-inline-foot { display: flex; justify-content: center; border-top: 1px solid var(--border2); margin-top: 4px; padding-top: 2px; height: 30px; box-sizing: border-box; }
+.x-files, .x-checks, .x-errlines, .x-trace { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.x-trace { list-style: decimal; padding-left: 18px; }
+.x-errlines { margin-top: 2px; padding-left: 8px; border-left: 2px solid var(--danger); }
+.x-check-row { padding: 4px 0; border-bottom: 1px solid var(--border2); }
+.x-check-row:last-child { border-bottom: 0; }
+.x-compact td { padding: 3px 6px; }

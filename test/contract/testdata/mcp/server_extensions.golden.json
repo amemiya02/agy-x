@@ -1,0 +1,10 @@
+{
+  "com.google.antigravity/ui": {
+    "entrypoints": true
+  },
+  "io.modelcontextprotocol/ui": {
+    "mimeTypes": [
+      "text/html;profile=mcp-app"
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "args": {
+    "key": "fixture:none"
+  },
+  "isError": false,
+  "text": "",
+  "structuredContent": {
+    "data": {
+      "key": "fixture:none"
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "decision": "deny",
+  "reason": "$WS/agy-x.toml is protected by sandbox.deny_write (\"agy-x.toml\") (sandbox.deny-write); it is not allowed."
+}

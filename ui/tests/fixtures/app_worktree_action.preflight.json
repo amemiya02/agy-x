@@ -1,0 +1,23 @@
+{
+  "args": {
+    "name": "feat-div",
+    "action": "preflight"
+  },
+  "isError": false,
+  "text": "feat-div → main: 1 commit(s), clean=true",
+  "structuredContent": {
+    "card": "worktree",
+    "data": {
+      "name": "feat-div",
+      "preflight": {
+        "Clean": true,
+        "Commits": 1,
+        "Conflicts": null,
+        "MergeBase": "60f4b5ed90b51227305ba9d91a8667abe0c55dfd",
+        "Target": "main",
+        "TargetOID": "60f4b5ed90b51227305ba9d91a8667abe0c55dfd"
+      }
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

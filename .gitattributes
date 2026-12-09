@@ -1,0 +1,8 @@
+# LF everywhere: golden files, fixtures and embedded views are compared
+# byte for byte, and Windows checkouts must not rewrite them.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.woff2 binary
+*.db binary
+internal/uiassets/dist/*.html linguist-generated=true -diff

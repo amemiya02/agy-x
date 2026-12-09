@@ -1,0 +1,25 @@
+{
+  "args": {
+    "path": "$ROOT/ws/agy-x.toml",
+    "content": "version = 1\nprofile = \"dev\"\n[gate\n"
+  },
+  "isError": false,
+  "text": "$ROOT/ws/agy-x.toml: 1 issue(s), 1 error(s)",
+  "structuredContent": {
+    "card": "config",
+    "data": {
+      "content": "version = 1\nprofile = \"dev\"\n[gate\n",
+      "hash": "d8422d0185d4",
+      "issues": [
+        {
+          "message": "line 3 col 6: toml: expected ']' to close table name",
+          "path": "$ROOT/ws/agy-x.toml",
+          "severity": "error"
+        }
+      ],
+      "path": "$ROOT/ws/agy-x.toml",
+      "valid": false
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

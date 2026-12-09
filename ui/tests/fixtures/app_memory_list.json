@@ -1,0 +1,57 @@
+{
+  "args": {
+    "status": "all",
+    "limit": 20
+  },
+  "isError": false,
+  "text": "",
+  "structuredContent": {
+    "card": "memory-list",
+    "data": {
+      "counts": {
+        "active": 2,
+        "staged": 0
+      },
+      "memories": [
+        {
+          "Content": "The calc package keeps one exported function per arithmetic operation.",
+          "CreatedAt": "2026-12-08T08:32:18.947Z",
+          "Evidence": {
+            "source": "user"
+          },
+          "Hits": 1,
+          "ID": 2,
+          "Injections": 0,
+          "Kind": "fact",
+          "LastUsedAt": null,
+          "ScopePath": "",
+          "StaleReason": "",
+          "Status": "active",
+          "UpdatedAt": "2026-12-08T08:32:18.947Z",
+          "Utility": 0.8,
+          "Workspace": "$ROOT/ws"
+        },
+        {
+          "Content": "Run go vet ./... before committing in this repository.",
+          "CreatedAt": "2026-12-08T08:32:18.946Z",
+          "Evidence": {
+            "source": "user"
+          },
+          "Hits": 1,
+          "ID": 1,
+          "Injections": 0,
+          "Kind": "convention",
+          "LastUsedAt": null,
+          "ScopePath": "",
+          "StaleReason": "",
+          "Status": "active",
+          "UpdatedAt": "2026-12-08T08:32:18.946Z",
+          "Utility": 0.8,
+          "Workspace": "$ROOT/ws"
+        }
+      ],
+      "nextCursor": ""
+    },
+    "workspace": "$ROOT/ws"
+  }
+}

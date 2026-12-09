@@ -1,0 +1,13 @@
+/bin/
+/dist/
+/coverage/
+*.test
+*.out
+*.prof
+ui/node_modules/
+ui/dist/
+ui/test-results/
+ui/playwright-report/
+.agy-x/
+.DS_Store
+ui/tests/host/.build/

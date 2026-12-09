@@ -1,0 +1,4 @@
+{
+  "decision": "force_ask",
+  "reason": "Force push to a remote rewrites shared history (managed rule managed.git-force-push); a human must approve. Detail: command \"git push --force origin main\" matches pattern \"git push --force\"."
+}

@@ -1,0 +1,93 @@
+/* Policy editor. Dense developer-tool layout on the shared tokens: the
+   editor on the left, the review column (pending edits, validation) on the
+   right when there is room, above the editor otherwise. */
+
+.cv-view { max-width: 1440px; }
+
+/* ---- header ---------------------------------------------------------- */
+.cv-head { display: flex; gap: 10px 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; margin: 0 0 8px; }
+.cv-title { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cv-path { font-family: var(--mono); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.cv-trust { display: inline-flex; }
+.cv-actions-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.cv-why { margin: -2px 0 8px; text-align: right; }
+
+/* ---- layout ---------------------------------------------------------- */
+.cv-layout { display: flex; flex-direction: column; gap: 12px; }
+.cv-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cv-main { min-width: 0; }
+@media (min-width: 960px) {
+  .cv-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 16px; }
+  .cv-main { grid-column: 1; grid-row: 1; }
+  .cv-side { grid-column: 2; grid-row: 1; position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; }
+}
+.cv-lead { margin: 0 0 10px; }
+.cv-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 8px; }
+fieldset.cv-plain { border: 0; margin: 0; padding: 0; min-width: 0; }
+
+/* ---- review panels --------------------------------------------------- */
+.cv-panel { border: 1px solid var(--border2); border-radius: 8px; padding: 8px 10px; background: var(--bg); }
+.cv-panel .x-section-head { margin-bottom: 4px; }
+.cv-panel-empty, .cv-panel-sub { margin: 0 0 6px; }
+.cv-pending { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.cv-pending li { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; border-bottom: 1px solid var(--border2); }
+.cv-pending li:last-child { border-bottom: 0; }
+.cv-pending-n { flex: none; width: 18px; color: var(--fg3); text-align: right; padding-top: 4px; font-size: 12px; }
+.cv-pending-text { padding-top: 3px; overflow-wrap: anywhere; }
+.cv-pending .x-btn { min-height: 22px; padding: 1px 8px; }
+.cv-msg { overflow-wrap: anywhere; }
+.cv-panel .x-table th, .cv-panel .x-table td { padding: 4px 6px; }
+
+/* ---- fields ---------------------------------------------------------- */
+.cv-fields { display: grid; gap: 12px 16px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); align-items: start; }
+.cv-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.cv-field-wide { grid-column: 1 / -1; }
+.cv-field-top { display: flex; gap: 6px; align-items: center; min-height: 20px; }
+.cv-label { font-size: 12px; font-weight: 600; color: var(--fg2); }
+.cv-meta { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; }
+.cv-link { border: 0; background: transparent; padding: 0 2px; color: var(--info); cursor: pointer; font-size: 12px; }
+.cv-link:hover:not(:disabled) { text-decoration: underline; }
+.cv-link:disabled { color: var(--fg3); cursor: default; }
+.cv-field .x-input { width: 100%; min-width: 0; }
+.cv-num { max-width: 200px; }
+.cv-note { font-size: 12px; color: var(--fg2); }
+.cv-note-error { color: var(--danger); }
+.cv-note-warn { color: var(--warn); }
+p.cv-note { margin: 6px 0; }
+.cv-field-bool .cv-field-top { min-height: 26px; }
+.cv-check { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.cv-check input { margin: 0; }
+.cv-checks legend { padding: 0; margin-bottom: 4px; }
+.cv-check-row { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.cv-inline-field { flex-direction: row; align-items: center; gap: 6px; }
+textarea.cv-lines { min-height: 0; resize: vertical; }
+
+/* ---- list editor ----------------------------------------------------- */
+.cv-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.cv-chip { display: inline-flex; align-items: center; gap: 2px; padding: 0 2px 0 7px; border: 1px solid var(--border2); border-radius: 6px; background: var(--bg2); max-width: 100%; }
+.cv-chip code { font-size: 12px; overflow-wrap: anywhere; }
+.cv-chip-x { border: 0; background: transparent; color: var(--fg2); cursor: pointer; padding: 0 5px; line-height: 20px; border-radius: 4px; font-size: 14px; }
+.cv-chip-x:hover:not(:disabled) { color: var(--danger); background: var(--danger-bg); }
+.cv-chip-x:disabled { cursor: default; opacity: 0.5; }
+.cv-add { display: flex; gap: 6px; align-items: center; margin-top: 2px; }
+
+/* ---- tables and forms ------------------------------------------------ */
+/* break-word (unlike the theme's anywhere) keeps a token's min-content
+   width, so narrow columns do not split words like "command". */
+.cv-view .x-table .x-mono { overflow-wrap: break-word; }
+.cv-rule { display: flex; flex-direction: column; gap: 2px; min-width: 180px; }
+.cv-struck code, .cv-struck > .x-muted { text-decoration: line-through; color: var(--fg3); }
+.cv-stack { display: flex; flex-direction: column; gap: 2px; }
+.cv-actions { display: inline-flex; gap: 2px; align-items: center; justify-content: flex-end; flex-wrap: nowrap; }
+.cv-actions .x-btn { min-height: 22px; padding: 1px 8px; }
+.cv-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cv-form { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 0 0 10px; background: var(--bg2); }
+.cv-form h4 { font-size: 13px; margin: 0 0 8px; }
+.cv-form .x-input { background: var(--bg); }
+.cv-form-actions { display: flex; gap: 6px; margin-top: 10px; }
+
+/* ---- raw and diff ---------------------------------------------------- */
+pre.cv-code { white-space: pre; overflow: auto; max-height: 640px; border: 1px solid var(--border2); background: var(--bg); line-height: 1.5; }
+textarea.cv-raw { min-height: 420px; font-size: 12px; line-height: 1.5; tab-size: 2; white-space: pre; overflow: auto; }
+.cv-add-n { color: var(--ok); }
+.cv-del-n { color: var(--danger); }

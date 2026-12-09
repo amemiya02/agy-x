@@ -15,8 +15,6 @@ import (
 	"testing"
 	"time"
 	"unicode/utf8"
-
-	"github.com/amemiya02/agy-x/internal/config"
 )
 
 // chaosSession is a multibyte-heavy transcript with two lines longer than
@@ -138,7 +136,7 @@ func TestChaosTailRacingWriter(t *testing.T) {
 		wrote2.Store(true)
 	}()
 
-	l := NewLedger("conv-chaos", config.TranscriptConfig{})
+	l := NewLedger("conv-chaos", Config{})
 	wg.Add(1)
 	var queries atomic.Int64
 	go func() { // concurrent reader of the ledger
@@ -244,7 +242,7 @@ func TestChaosTailRacingWriter(t *testing.T) {
 	}
 
 	// The incrementally fed ledger matches one built in a single batch.
-	ref := NewLedger("conv-chaos", config.TranscriptConfig{})
+	ref := NewLedger("conv-chaos", Config{})
 	ref.Add(want...)
 	if !reflect.DeepEqual(l.Turns(), ref.Turns()) {
 		t.Error("turns differ from a batch-built ledger")

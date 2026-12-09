@@ -6,8 +6,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/amemiya02/agy-x/internal/config"
 )
 
 var fixtureT0 = time.Date(2026, 11, 3, 9, 15, 0, 0, time.UTC)
@@ -132,7 +130,7 @@ func TestToolOutputForMatching(t *testing.T) {
 	b := newBuilder()
 	b.planner("m", 1, 0, 1, "", tcall{name: "list_tasks"})
 	b.output(time.Second, "no tasks")
-	l2 := NewLedger("c", config.TranscriptConfig{})
+	l2 := NewLedger("c", Config{})
 	l2.Add(b.steps(t)...)
 	if out, ok := l2.ToolOutputFor("list_tasks", nil); !ok || out != "no tasks" {
 		t.Fatalf("no-arg call: %q %v", out, ok)
@@ -176,7 +174,7 @@ func TestLedgerIncrementalEqualsBatchAndOrderIndependent(t *testing.T) {
 
 	rng := rand.New(rand.NewSource(7))
 	for trial := 0; trial < 20; trial++ {
-		l := NewLedger("conv-fixture", config.TranscriptConfig{})
+		l := NewLedger("conv-fixture", Config{})
 		for i := 0; i < len(steps); {
 			n := 1 + rng.Intn(5)
 			l.Add(steps[i:min(i+n, len(steps))]...)
@@ -190,7 +188,7 @@ func TestLedgerIncrementalEqualsBatchAndOrderIndependent(t *testing.T) {
 
 	// Reverse and shuffled arrival must converge to the same state.
 	for _, order := range [][]Step{reversed(steps), shuffled(steps, rng), shuffled(steps, rng)} {
-		l := NewLedger("conv-fixture", config.TranscriptConfig{})
+		l := NewLedger("conv-fixture", Config{})
 		for _, s := range order {
 			l.Add(s)
 		}
@@ -266,7 +264,7 @@ func TestLedgerRetentionBounded(t *testing.T) {
 			b.commandOutput(time.Second, 0, body)
 		}
 	}
-	l := NewLedger("big", config.TranscriptConfig{})
+	l := NewLedger("big", Config{})
 	l.Add(b.steps(t)...)
 
 	l.mu.RLock()
@@ -313,7 +311,7 @@ func TestLedgerUnpairedAndUnknownSteps(t *testing.T) {
 	b.output(time.Second, "a")
 	b.user("interrupt before the second output")
 	b.output(time.Second, "late output")
-	l := NewLedger("c", config.TranscriptConfig{})
+	l := NewLedger("c", Config{})
 	l.Add(b.steps(t)...)
 	if r, ok := l.ToolAt(1); !ok || r.Name != "" || r.CallStep != -1 {
 		t.Fatalf("orphan: %+v", r)

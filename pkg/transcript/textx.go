@@ -4,8 +4,6 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
-
-	"github.com/amemiya02/agy-x/internal/lazyre"
 )
 
 // clipBytes returns the longest valid-UTF-8 prefix of s of at most n bytes.
@@ -96,9 +94,9 @@ func firstLine(s string, n int) string {
 }
 
 var (
-	decisionRE = lazyre.New(`(?i)\b(decided|decision|we(?:'ll| will) use|i(?:'ll| will) use|going to use|instead of|rather than|root cause|the (?:issue|problem|bug|cause|culprit) (?:is|was)|because|switch(?:ed|ing)? to|chose|choosing|approach|conclusion|turns out|fixed by|the fix (?:is|was)|must not|must always|should not|never|constraint|requirement|trade-?off)\b`)
-	nextRE     = lazyre.New(`(?i)(\bnext(?: steps?)?\b|\bremaining\b|\bstill (?:need|have) to\b|\bpending\b|\bfollow[- ]up\b|\bi(?:'ll| will) (?:now|next)\b|\bplan(?:ned)? to\b|\bleft to do\b|\bnot (?:yet|done)\b)`)
-	bulletRE   = lazyre.New(`^\s*(?:[-*•]|\d+[.)])\s+`)
+	decisionRE = newLazyRE(`(?i)\b(decided|decision|we(?:'ll| will) use|i(?:'ll| will) use|going to use|instead of|rather than|root cause|the (?:issue|problem|bug|cause|culprit) (?:is|was)|because|switch(?:ed|ing)? to|chose|choosing|approach|conclusion|turns out|fixed by|the fix (?:is|was)|must not|must always|should not|never|constraint|requirement|trade-?off)\b`)
+	nextRE     = newLazyRE(`(?i)(\bnext(?: steps?)?\b|\bremaining\b|\bstill (?:need|have) to\b|\bpending\b|\bfollow[- ]up\b|\bi(?:'ll| will) (?:now|next)\b|\bplan(?:ned)? to\b|\bleft to do\b|\bnot (?:yet|done)\b)`)
+	bulletRE   = newLazyRE(`^\s*(?:[-*•]|\d+[.)])\s+`)
 )
 
 // sentences splits model prose into lines and sentences, dropping code

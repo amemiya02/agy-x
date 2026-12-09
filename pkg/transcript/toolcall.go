@@ -7,14 +7,11 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
-
-	"github.com/amemiya02/agy-x/internal/fileuri"
-	"github.com/amemiya02/agy-x/internal/policy"
 )
 
-// Class returns the policy class of the call's tool: read, write, command,
-// mcp, browser, network or other (policy.ClassifyTool).
-func (c ToolCall) Class() string { return string(policy.ClassifyTool(c.Name)) }
+// Class returns the tool class of the call's tool: read, write, command,
+// mcp, browser, network or other (ClassifyTool).
+func (c ToolCall) Class() string { return string(ClassifyTool(c.Name)) }
 
 // Arg returns the argument whose key matches name case-insensitively,
 // ignoring '_' and '-'.
@@ -56,17 +53,17 @@ var (
 // command line for command tools, the first path for file tools, the query
 // or URL for search/network tools, "server/tool" for MCP calls.
 func (c ToolCall) Target() string {
-	switch policy.ClassifyTool(c.Name) {
-	case policy.ClassCommand:
+	switch ClassifyTool(c.Name) {
+	case ClassCommand:
 		if s := c.ArgString(commandArgKeys...); s != "" {
 			return s
 		}
 		return c.ArgString("Input", "Text")
-	case policy.ClassNetwork, policy.ClassBrowser:
+	case ClassNetwork, ClassBrowser:
 		if s := c.ArgString(queryArgKeys...); s != "" {
 			return s
 		}
-	case policy.ClassMCP:
+	case ClassMCP:
 		tool := c.ArgString("ToolName", "Tool", "Name")
 		if srv := c.Server(); srv != "" && tool != "" {
 			return srv + "/" + tool
@@ -129,7 +126,7 @@ func (c ToolCall) Paths() []string {
 // Server is the MCP server an MCP-class call targets: a ServerName-style
 // argument, else the prefix of a "server/tool" or "server:tool" name.
 func (c ToolCall) Server() string {
-	if policy.ClassifyTool(c.Name) != policy.ClassMCP {
+	if ClassifyTool(c.Name) != ClassMCP {
 		return ""
 	}
 	if s := c.ArgString(serverArgKeys...); s != "" {
@@ -196,7 +193,7 @@ func cleanPath(p string) string {
 	if p == "" {
 		return ""
 	}
-	p, ok := fileuri.Path(p)
+	p, ok := fileURIPath(p)
 	if !ok || strings.Contains(p, markerOpen) {
 		return p
 	}

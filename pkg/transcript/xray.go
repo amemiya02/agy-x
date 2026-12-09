@@ -5,9 +5,6 @@ import (
 	"sort"
 	"strings"
 	"time"
-
-	"github.com/amemiya02/agy-x/internal/lazyre"
-	"github.com/amemiya02/agy-x/internal/textutil"
 )
 
 const (
@@ -268,7 +265,7 @@ func (l *Ledger) totalsAndCache(r *Report) int {
 		for i := 0; i < firstPR; i++ {
 			before += int(l.metas[i].bytes) + int(l.metas[i].args)
 		}
-		t.BaselineTokens = max(0, l.metas[firstPR].prompt()-textutil.EstimateTokens(before))
+		t.BaselineTokens = max(0, l.metas[firstPR].prompt()-EstimateTokens(before))
 	}
 	return live
 }
@@ -329,7 +326,7 @@ func (l *Ledger) composition(live, prompt, baseline int, mcp []MCPSchemaCost) []
 		s.Tokens += tokens
 		s.Steps++
 	}
-	addBytes := func(name string, bytes int) { add(name, bytes, textutil.EstimateTokens(bytes)) }
+	addBytes := func(name string, bytes int) { add(name, bytes, EstimateTokens(bytes)) }
 	for i := live; i < len(l.metas); i++ {
 		m := &l.metas[i]
 		switch m.kind {
@@ -359,7 +356,7 @@ func (l *Ledger) composition(live, prompt, baseline int, mcp []MCPSchemaCost) []
 	}
 	mcpTokens := 0
 	for _, s := range mcp {
-		tk := textutil.EstimateTokens(s.Bytes)
+		tk := EstimateTokens(s.Bytes)
 		mcpTokens += tk
 		add("mcp:"+s.Server, s.Bytes, tk)
 	}
@@ -415,14 +412,14 @@ func (l *Ledger) waterfall(n int) []WaterfallItem {
 				it.Tool = strings.Join(names, ",")
 			}
 		case kGeneric:
-			it.Tokens = textutil.EstimateTokens(int(m.bytes))
+			it.Tokens = EstimateTokens(int(m.bytes))
 			if c := l.callOf(m); c != nil {
 				it.Tool, it.Target = c.name, c.target
 			}
 		case kCheckpoint:
 			it.Tokens = int(m.out)
 		default:
-			it.Tokens = textutil.EstimateTokens(int(m.bytes))
+			it.Tokens = EstimateTokens(int(m.bytes))
 		}
 		out = append(out, it)
 	}
@@ -430,8 +427,8 @@ func (l *Ledger) waterfall(n int) []WaterfallItem {
 }
 
 var (
-	mutatingRE = lazyre.New(`(?i)(\bgit\s+(?:checkout|switch|reset|restore|stash|pull|merge|rebase|apply|am|cherry-pick|revert|clean|mv|rm|commit)\b|\bsed\s+(?:-[a-z]*i|--in-place)|\bperl\s+-[a-z]*i|(?:^|[;&|(]\s*|\s)(?:mv|cp|rm|touch|patch|mkdir|rmdir|ln|chmod|truncate|tee|install|unzip|tar)\s|\s-w\b|--write\b|--fix\b|\bgo\s+(?:generate|get|mod\s+(?:tidy|download))\b|\b(?:npm|pnpm|yarn|pip|cargo|bun)\s+(?:install|add|remove|update|i|uninstall)\b)`)
-	redirectRE = lazyre.New(`(?:^|[^0-9&>=-])>{1,2}\s*([^\s&|;>]+)`)
+	mutatingRE = newLazyRE(`(?i)(\bgit\s+(?:checkout|switch|reset|restore|stash|pull|merge|rebase|apply|am|cherry-pick|revert|clean|mv|rm|commit)\b|\bsed\s+(?:-[a-z]*i|--in-place)|\bperl\s+-[a-z]*i|(?:^|[;&|(]\s*|\s)(?:mv|cp|rm|touch|patch|mkdir|rmdir|ln|chmod|truncate|tee|install|unzip|tar)\s|\s-w\b|--write\b|--fix\b|\bgo\s+(?:generate|get|mod\s+(?:tidy|download))\b|\b(?:npm|pnpm|yarn|pip|cargo|bun)\s+(?:install|add|remove|update|i|uninstall)\b)`)
+	redirectRE = newLazyRE(`(?:^|[^0-9&>=-])>{1,2}\s*([^\s&|;>]+)`)
 )
 
 // mutating reports whether a command line may change files.
@@ -471,7 +468,7 @@ func (l *Ledger) repeats(live int) []Repeat {
 		} else if a.state == state {
 			a.Redundant++
 			a.Bytes += int(m.bytes)
-			a.Tokens += textutil.EstimateTokens(int(m.bytes))
+			a.Tokens += EstimateTokens(int(m.bytes))
 		}
 		a.Count++
 		a.state = state
@@ -534,7 +531,7 @@ func (l *Ledger) offenders(live int, repeats []Repeat, topN int) []Offender {
 		case kGeneric:
 			b := int(m.bytes)
 			c := l.callOf(m)
-			o := Offender{Step: m.index, Turn: int(m.turn), Bytes: b, Tokens: textutil.EstimateTokens(b)}
+			o := Offender{Step: m.index, Turn: int(m.turn), Bytes: b, Tokens: EstimateTokens(b)}
 			if c != nil {
 				o.Tool, o.Target = c.name, c.target
 			}
@@ -559,7 +556,7 @@ func (l *Ledger) offenders(live int, repeats []Repeat, topN int) []Offender {
 				c := &m.ext.calls[j]
 				if int(c.size) >= largeRead {
 					out = append(out, Offender{Step: m.index, Turn: int(m.turn), Kind: "large_args", Tool: c.name, Target: c.target,
-						Bytes: int(c.size), Tokens: textutil.EstimateTokens(int(c.size)), Note: "large arguments; prefer targeted edits over whole-file writes"})
+						Bytes: int(c.size), Tokens: EstimateTokens(int(c.size)), Note: "large arguments; prefer targeted edits over whole-file writes"})
 				}
 			}
 		}
@@ -649,11 +646,11 @@ func (l *Ledger) suggest(r *Report, live int, mcp []MCPSchemaCost) []string {
 	}
 	if reads > 0 {
 		out = append(out, fmt.Sprintf("Use x_code_outline and read line ranges instead of whole files: %d large file read%s cost ~%s tokens (largest: %s, %s).",
-			reads, plural(reads), fmtTokens(textutil.EstimateTokens(readBytes)), shortPath(bigRead.Target, 80), textutil.HumanBytes(int64(bigRead.Bytes))))
+			reads, plural(reads), fmtTokens(EstimateTokens(readBytes)), shortPath(bigRead.Target, 80), humanBytes(int64(bigRead.Bytes))))
 	}
 	if cmds > 0 {
 		out = append(out, fmt.Sprintf("Filter verbose command output (| tail -n 80, grep, -q/--quiet): %d command%s produced ~%s tokens (largest: `%s`, %s).",
-			cmds, plural(cmds), fmtTokens(textutil.EstimateTokens(cmdBytes)), clip(oneLine(bigCmd.Target), 80), textutil.HumanBytes(int64(bigCmd.Bytes))))
+			cmds, plural(cmds), fmtTokens(EstimateTokens(cmdBytes)), clip(oneLine(bigCmd.Target), 80), humanBytes(int64(bigCmd.Bytes))))
 	}
 	for i, rp := range r.Repeats {
 		if i == 3 {
@@ -694,10 +691,10 @@ func (l *Ledger) suggest(r *Report, live int, mcp []MCPSchemaCost) []string {
 				biggest = s
 			}
 		}
-		tk := textutil.EstimateTokens(total)
+		tk := EstimateTokens(total)
 		if tk >= 10000 || (r.LastInputTokens > 0 && tk*20 >= r.LastInputTokens) {
 			out = append(out, fmt.Sprintf("MCP tool schemas cost ~%s tokens on every request (%d tools; largest: %s with %d tools, ~%s): disable unused servers or tools.",
-				fmtTokens(tk), tools, biggest.Server, biggest.Tools, fmtTokens(textutil.EstimateTokens(biggest.Bytes))))
+				fmtTokens(tk), tools, biggest.Server, biggest.Tools, fmtTokens(EstimateTokens(biggest.Bytes))))
 		}
 	}
 	if r.Totals.Compactions >= 2 && r.UsedPct >= 50 {
@@ -834,5 +831,5 @@ func (r Report) Text() string {
 			fmt.Fprintf(&b, "  - %s\n", s)
 		}
 	}
-	return textutil.Truncate(b.String(), textutil.ModelCap)
+	return truncateText(b.String(), modelCap)
 }

@@ -8,9 +8,6 @@ import (
 	"testing"
 	"time"
 	"unicode/utf8"
-
-	"github.com/amemiya02/agy-x/internal/config"
-	"github.com/amemiya02/agy-x/internal/textutil"
 )
 
 func TestXRayFixture(t *testing.T) {
@@ -38,7 +35,7 @@ func TestXRayFixture(t *testing.T) {
 		t.Fatalf("compactions %v live %d", r.Compactions, r.LiveFrom)
 	}
 
-	before := textutil.EstimateTokens(stepByIndex(t, steps, 0).ContentBytes() + stepByIndex(t, steps, 1).ContentBytes())
+	before := EstimateTokens(stepByIndex(t, steps, 0).ContentBytes() + stepByIndex(t, steps, 1).ContentBytes())
 	wantTotals := Totals{Steps: 27, Responses: 9, UserInputs: 2, ToolCalls: 12, ToolOutputs: 12, ToolErrors: 2, Compactions: 1,
 		InputTokens: 27010, CacheReadTokens: 60270, OutputTokens: 4965, ModelLatency: 34 * time.Second, ToolLatency: 56 * time.Second,
 		CacheBusts: 2, CacheBustTokens: 14810, BaselineTokens: 5210 - before}
@@ -107,7 +104,7 @@ func TestXRayFixture(t *testing.T) {
 		t.Fatalf("re-read should annotate the large read: %+v", o)
 	}
 	wantRepeat := Repeat{Kind: "read", Target: native("/work/shop/internal/api/handler.go"), Count: 2, Redundant: 1, Steps: []int{20, 25},
-		Bytes: stepByIndex(t, steps, 25).ContentBytes(), Tokens: textutil.EstimateTokens(stepByIndex(t, steps, 25).ContentBytes())}
+		Bytes: stepByIndex(t, steps, 25).ContentBytes(), Tokens: EstimateTokens(stepByIndex(t, steps, 25).ContentBytes())}
 	if len(r.Repeats) != 1 || !reflect.DeepEqual(r.Repeats[0], wantRepeat) {
 		t.Fatalf("repeats: %+v", r.Repeats)
 	}
@@ -155,7 +152,7 @@ func TestXRayFixture(t *testing.T) {
 			t.Fatalf("Text lacks %q:\n%s", want, text)
 		}
 	}
-	if len(text) > textutil.ModelCap || !utf8.ValidString(text) {
+	if len(text) > modelCap || !utf8.ValidString(text) {
 		t.Fatal("Text exceeds the model cap")
 	}
 	if _, err := json.Marshal(r); err != nil {
@@ -188,7 +185,7 @@ func TestXRaySuggestionsSynthetic(t *testing.T) {
 	b.tick(time.Second).commandOutput(time.Second, 0, "")
 	b.tick(time.Second).planner("model-b", 5_000, 890_000, 100, "", call("read_file", "Path", "/w/store.go"))
 	b.tick(time.Second).output(time.Second, "package store")
-	l := NewLedger("syn", config.TranscriptConfig{})
+	l := NewLedger("syn", Config{})
 	l.Add(b.steps(t)...)
 	mcp := []MCPSchemaCost{{Server: "github", Tools: 90, Bytes: 200_000}, {Server: "fs", Tools: 10, Bytes: 8_000}}
 	r := l.XRay(XRayOptions{ContextWindow: 1_000_000, MCPSchemas: mcp})
@@ -228,7 +225,7 @@ func TestXRaySuggestionsSynthetic(t *testing.T) {
 		lb.tick(time.Second).planner("m", prompt-cache, cache, 10, "")
 		prev, prompt = prompt, prompt*3/2
 	}
-	l2 := NewLedger("syn2", config.TranscriptConfig{})
+	l2 := NewLedger("syn2", Config{})
 	l2.Add(lb.steps(t)...)
 	r2 := l2.XRay(XRayOptions{})
 	if len(r2.CacheBusts) != 0 || r2.CacheHitRatio > 0.45 || !strings.Contains(strings.Join(r2.Suggestions, "\n"), "Prompt-cache hit ratio is 40%") {
@@ -237,7 +234,7 @@ func TestXRaySuggestionsSynthetic(t *testing.T) {
 }
 
 func TestXRayEmptyAndTopN(t *testing.T) {
-	l := NewLedger("empty", config.TranscriptConfig{})
+	l := NewLedger("empty", Config{})
 	r := l.XRay(XRayOptions{})
 	if r.Steps != 0 || r.ContextWindow != DefaultContextWindow || r.UsedPct != 0 || len(r.Composition) != 0 || r.Waterfall == nil || r.Suggestions == nil {
 		t.Fatalf("empty report: %+v", r)

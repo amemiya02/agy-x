@@ -6,8 +6,6 @@ import (
 	"testing"
 	"time"
 	"unicode/utf8"
-
-	"github.com/amemiya02/agy-x/internal/config"
 )
 
 // section returns the body of a "## title" section of a brief ("" if absent).
@@ -130,7 +128,7 @@ func TestCompactBriefIntentFocus(t *testing.T) {
 	for i := 0; i < 8; i++ {
 		bld.tick(time.Minute).user(fmt.Sprintf("Request %d: tidy the %s package.", i, map[bool]string{true: "ratelimiter", false: "logging"}[i == 1]))
 	}
-	l = NewLedger("conv-intent", config.TranscriptConfig{})
+	l = NewLedger("conv-intent", Config{})
 	l.Add(bld.steps(t)...)
 
 	plain := l.CompactBrief("")
@@ -184,7 +182,7 @@ func TestCompactBriefSizeCap(t *testing.T) {
 		}
 		bld.emit(map[string]any{"source": SourceSystem, "type": TypeCheckpoint, "content": "<summary>\n" + cjk + cjk + "\n</summary>"})
 	}
-	l := NewLedger("conv-big", config.TranscriptConfig{})
+	l := NewLedger("conv-big", Config{})
 	l.Add(bld.steps(t)...)
 
 	for _, intent := range []string{"", "并发 处理器", strings.Repeat("意图", 400)} {
@@ -212,7 +210,7 @@ func TestCompactBriefSizeCap(t *testing.T) {
 }
 
 func TestCompactBriefSparseLedgers(t *testing.T) {
-	empty := NewLedger("conv-empty", config.TranscriptConfig{})
+	empty := NewLedger("conv-empty", Config{})
 	b := empty.CompactBrief("anything")
 	if b != "# Handoff brief\nConversation conv-empty · 0 steps · 0 turns\nFocus: anything\n" {
 		t.Fatalf("empty brief:\n%q", b)
@@ -221,7 +219,7 @@ func TestCompactBriefSparseLedgers(t *testing.T) {
 	bld := newBuilder()
 	bld.user("Rename the Widget type to Gadget across the repo.")
 	bld.tick(time.Second).planner("m", 500, 0, 40, "Looking at the code base.")
-	l := NewLedger("conv-sparse", config.TranscriptConfig{ContextWindow: 1000})
+	l := NewLedger("conv-sparse", Config{ContextWindow: 1000})
 	l.Add(bld.steps(t)...)
 	b = l.CompactBrief("")
 	if !strings.Contains(b, "context 500 tokens (50% of 1.0k)") {

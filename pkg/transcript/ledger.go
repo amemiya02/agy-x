@@ -5,10 +5,6 @@ import (
 	"sort"
 	"sync"
 	"time"
-
-	"github.com/amemiya02/agy-x/internal/config"
-	"github.com/amemiya02/agy-x/internal/policy"
-	"github.com/amemiya02/agy-x/internal/textutil"
 )
 
 // Defaults applied by NewLedger to zero TranscriptConfig fields.
@@ -25,7 +21,7 @@ const (
 const (
 	keepOutputs     = 128
 	keepOutputBytes = 2 << 20
-	maxOutputText   = textutil.ModelCap
+	maxOutputText   = modelCap
 	keepArgs        = 256
 	keepErrors      = 64
 	keepNotes       = 64
@@ -119,18 +115,18 @@ const (
 )
 
 func classOf(name string) classCode {
-	switch policy.ClassifyTool(name) {
-	case policy.ClassRead:
+	switch ClassifyTool(name) {
+	case ClassRead:
 		return cRead
-	case policy.ClassWrite:
+	case ClassWrite:
 		return cWrite
-	case policy.ClassCommand:
+	case ClassCommand:
 		return cCommand
-	case policy.ClassMCP:
+	case ClassMCP:
 		return cMCP
-	case policy.ClassBrowser:
+	case ClassBrowser:
 		return cBrowser
-	case policy.ClassNetwork:
+	case ClassNetwork:
 		return cNetwork
 	}
 	return cOther
@@ -351,7 +347,7 @@ type planState struct {
 type Ledger struct {
 	mu   sync.RWMutex
 	conv string
-	cfg  config.TranscriptConfig
+	cfg  Config
 
 	metas []stepMeta
 
@@ -374,7 +370,7 @@ type Ledger struct {
 
 // NewLedger returns an empty ledger. Zero thresholds in cfg take the
 // package defaults.
-func NewLedger(conversationID string, cfg config.TranscriptConfig) *Ledger {
+func NewLedger(conversationID string, cfg Config) *Ledger {
 	if cfg.LargeReadBytes <= 0 {
 		cfg.LargeReadBytes = DefaultLargeReadBytes
 	}
@@ -542,7 +538,7 @@ func (l *Ledger) ingest(s *Step) stepMeta {
 			m.flags |= fFailed
 			ext.err = clip(s.Error, maxErrText)
 			if s.Error != "" {
-				l.keepError(s.Index, m.at, textutil.ErrorLines(s.Error, 12, 2048))
+				l.keepError(s.Index, m.at, errorLines(s.Error, 12, 2048))
 			}
 		}
 		argBytes := 0
@@ -603,7 +599,7 @@ func (l *Ledger) ingest(s *Step) stepMeta {
 			if s.Error != "" {
 				src = s.Error + "\n" + out.Body
 			}
-			l.keepError(s.Index, m.at, textutil.ErrorLines(src, 12, 2048))
+			l.keepError(s.Index, m.at, errorLines(src, 12, 2048))
 		}
 	case kUser:
 		m.x().text = clip(UserText(s.Content), maxUserText)
@@ -617,7 +613,7 @@ func (l *Ledger) ingest(s *Step) stepMeta {
 		}
 		m.x().err = clip(msg, maxErrText)
 		m.flags |= fFailed
-		l.keepError(s.Index, m.at, textutil.ErrorLines(msg, 12, 2048))
+		l.keepError(s.Index, m.at, errorLines(msg, 12, 2048))
 	}
 	return m
 }
@@ -820,7 +816,7 @@ func dropStep[T any](s []T, idx int, step func(T) int) []T {
 }
 
 func (l *Ledger) keepOutput(idx int, text string) {
-	text = textutil.Truncate(text, maxOutputText)
+	text = truncateText(text, maxOutputText)
 	l.seq++
 	if old, ok := l.outputs[idx]; ok {
 		l.outBytes -= len(old.text)

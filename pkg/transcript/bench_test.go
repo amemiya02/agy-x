@@ -6,8 +6,6 @@ import (
 	"runtime"
 	"sync"
 	"testing"
-
-	"github.com/amemiya02/agy-x/internal/config"
 )
 
 const benchSteps = 50_000
@@ -53,7 +51,7 @@ func bench50kFile(tb testing.TB) (string, int64) {
 // ingestFile tails path to the end in daemon-sized calls, feeding a ledger.
 func ingestFile(tb testing.TB, path string, budget int64) (*Ledger, int, int) {
 	tb.Helper()
-	l := NewLedger("conv-bench", config.TranscriptConfig{})
+	l := NewLedger("conv-bench", Config{})
 	cur := Cursor{Path: path, LastStep: -1}
 	n, calls := 0, 0
 	for {

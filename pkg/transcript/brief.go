@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"sort"
 	"strings"
-
-	"github.com/amemiya02/agy-x/internal/textutil"
 )
 
 // BriefCap is the hard size limit of a CompactBrief.
@@ -89,7 +87,7 @@ func (l *Ledger) CompactBrief(intent string) string {
 		big.lines = big.lines[:len(big.lines)-1]
 		out = render()
 	}
-	return textutil.TruncateHead(out, BriefCap)
+	return truncateHead(out, BriefCap)
 }
 
 func (l *Ledger) lastPrompt() int {

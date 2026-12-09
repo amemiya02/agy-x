@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/vcs"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/vcs"
 )
 
 // Git-aware staleness. A memory's evidence is its files (workspace-relative)

@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/agy-x/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/protocol"
 )
 
 var deleteProgs = set("rm", "remove-item", "ri", "del", "erase", "rd", "rmdir", "trash", "trash-put", "srm", "unlink", "gio")

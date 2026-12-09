@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/proc"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/proc"
 )
 
 // testConfig returns an enabled pool configuration with the given servers.

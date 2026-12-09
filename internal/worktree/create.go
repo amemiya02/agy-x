@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/store"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/store"
 )
 
 // cleanupTimeout bounds rollback and restore work that runs detached from the

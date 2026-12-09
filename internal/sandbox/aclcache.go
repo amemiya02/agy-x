@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/config"
 )
 
 // Windows file access rights used by the sandbox ACEs (winnt.h).

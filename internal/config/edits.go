@@ -11,7 +11,7 @@ import (
 
 	"github.com/pelletier/go-toml/v2"
 
-	"github.com/agy-x/agy-x/internal/textutil"
+	"github.com/amemiya02/agy-x/internal/textutil"
 )
 
 // Edit is one structured change from the config viewer.

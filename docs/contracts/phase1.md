@@ -3,7 +3,7 @@
 These are the exported APIs the daemon (`internal/daemon`) and hook client
 (`internal/hook`) are written against. Implementations may add unexported
 helpers and extra exported helpers, but must not change these signatures.
-Module path: `github.com/agy-x/agy-x`. Go 1.26, `CGO_ENABLED=0`, must build for
+Module path: `github.com/amemiya02/agy-x`. Go 1.26, `CGO_ENABLED=0`, must build for
 `darwin`, `linux`, `windows` × `amd64`, `arm64`.
 
 Shared rules for every package:

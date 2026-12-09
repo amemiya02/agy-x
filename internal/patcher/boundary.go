@@ -12,7 +12,7 @@ import (
 
 	"github.com/bmatcuk/doublestar/v4"
 
-	"github.com/agy-x/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/paths"
 )
 
 const isWindows = runtime.GOOS == "windows"

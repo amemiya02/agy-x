@@ -3,7 +3,7 @@ package daemon
 import (
 	"testing"
 
-	"github.com/agy-x/agy-x/internal/vcs"
+	"github.com/amemiya02/agy-x/internal/vcs"
 )
 
 func TestCheckpointQueueCoalesces(t *testing.T) {

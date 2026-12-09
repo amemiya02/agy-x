@@ -8,10 +8,10 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/buildinfo"
-	"github.com/agy-x/agy-x/internal/paths"
-	"github.com/agy-x/agy-x/internal/protocol"
-	"github.com/agy-x/agy-x/internal/vcs"
+	"github.com/amemiya02/agy-x/internal/buildinfo"
+	"github.com/amemiya02/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/vcs"
 )
 
 // doctorTimeout bounds the daemon side of `agy-x doctor` (integrity_check

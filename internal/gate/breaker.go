@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/store"
+	"github.com/amemiya02/agy-x/internal/store"
 )
 
 const (

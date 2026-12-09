@@ -25,15 +25,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/buildinfo"
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/ipc"
-	"github.com/agy-x/agy-x/internal/paths"
-	"github.com/agy-x/agy-x/internal/proc"
-	"github.com/agy-x/agy-x/internal/protocol"
-	"github.com/agy-x/agy-x/internal/sandbox"
-	"github.com/agy-x/agy-x/internal/state"
-	"github.com/agy-x/agy-x/internal/store"
+	"github.com/amemiya02/agy-x/internal/buildinfo"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/ipc"
+	"github.com/amemiya02/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/proc"
+	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/sandbox"
+	"github.com/amemiya02/agy-x/internal/state"
+	"github.com/amemiya02/agy-x/internal/store"
 )
 
 // ErrAlreadyRunning means another daemon holds the single-instance lock.

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"unicode/utf16"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/protocol"
 )
 
 func psEncode(s string) string {

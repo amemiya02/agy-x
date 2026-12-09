@@ -10,11 +10,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/lazyre"
-	"github.com/agy-x/agy-x/internal/proc"
-	"github.com/agy-x/agy-x/internal/sandbox"
-	"github.com/agy-x/agy-x/internal/textutil"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/lazyre"
+	"github.com/amemiya02/agy-x/internal/proc"
+	"github.com/amemiya02/agy-x/internal/sandbox"
+	"github.com/amemiya02/agy-x/internal/textutil"
 )
 
 const (

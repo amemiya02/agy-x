@@ -12,7 +12,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/agy-x/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/protocol"
 )
 
 func TestParseAndCompareConfinement(t *testing.T) {

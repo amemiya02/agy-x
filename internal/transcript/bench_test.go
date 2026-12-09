@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/agy-x/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/config"
 )
 
 const benchSteps = 50_000

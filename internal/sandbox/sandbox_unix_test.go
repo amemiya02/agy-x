@@ -16,10 +16,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/ipc"
-	"github.com/agy-x/agy-x/internal/paths"
-	"github.com/agy-x/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/ipc"
+	"github.com/amemiya02/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/protocol"
 )
 
 // requireSandbox skips when no OS sandbox can be applied here: on Linux when

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/agy-x/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/config"
 )
 
 func TestMatchFilesGlobs(t *testing.T) {

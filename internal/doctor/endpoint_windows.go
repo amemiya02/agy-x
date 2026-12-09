@@ -7,7 +7,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
-	"github.com/agy-x/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/paths"
 )
 
 // checkEndpoint reads the named pipe's security descriptor and verifies its

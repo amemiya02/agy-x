@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/agy-x/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/config"
 )
 
 // section returns the body of a "## title" section of a brief ("" if absent).

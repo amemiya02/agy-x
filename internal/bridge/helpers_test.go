@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/agy-x/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/config"
 )
 
 // tree is a temporary layout: base/home is the user's home, base/home/repo

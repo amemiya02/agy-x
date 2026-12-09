@@ -12,9 +12,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/agy-x/agy-x/internal/client"
-	"github.com/agy-x/agy-x/internal/protocol"
-	"github.com/agy-x/agy-x/internal/tools"
+	"github.com/amemiya02/agy-x/internal/client"
+	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/tools"
 )
 
 var external = regexp.MustCompile(`(?i)<script[^>]+src=|<link[^>]+href=["']https?:|@import\s+url\(|https?://fonts\.`)

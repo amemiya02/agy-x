@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/proc"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/proc"
 )
 
 // serverText asks the fake server for its copy of a document ("" and false

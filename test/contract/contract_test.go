@@ -41,7 +41,7 @@ func TestMain(m *testing.M) {
 	if runtime.GOOS == "windows" {
 		agyx += ".exe"
 	}
-	build := exec.Command("go", "build", "-o", agyx, "github.com/agy-x/agy-x/cmd/agy-x")
+	build := exec.Command("go", "build", "-o", agyx, "github.com/amemiya02/agy-x/cmd/agy-x")
 	build.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if out, err := build.CombinedOutput(); err != nil {
 		fmt.Fprintf(os.Stderr, "build agy-x: %v\n%s", err, out)

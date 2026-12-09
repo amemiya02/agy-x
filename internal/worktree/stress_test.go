@@ -8,8 +8,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/agy-x/agy-x/internal/gate"
-	"github.com/agy-x/agy-x/internal/sandbox"
+	"github.com/amemiya02/agy-x/internal/gate"
+	"github.com/amemiya02/agy-x/internal/sandbox"
 )
 
 // TestStressConcurrentWorktrees creates, edits, verifies (through gate.Run and

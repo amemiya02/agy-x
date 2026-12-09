@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/transcript"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/transcript"
 )
 
 // The extraction buffer keeps only the newest steps, and trimming releases

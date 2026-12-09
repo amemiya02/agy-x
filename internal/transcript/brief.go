@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/agy-x/agy-x/internal/textutil"
+	"github.com/amemiya02/agy-x/internal/textutil"
 )
 
 // BriefCap is the hard size limit of a CompactBrief.

@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/agy-x/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/config"
 )
 
 // Cleanup removes the worktree directory (git worktree remove), deletes its

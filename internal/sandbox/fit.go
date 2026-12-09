@@ -1,7 +1,7 @@
 package sandbox
 
 import (
-	"github.com/agy-x/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/config"
 )
 
 // Fits reports whether these capabilities enforce everything a profile

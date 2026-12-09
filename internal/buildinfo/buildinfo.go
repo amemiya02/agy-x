@@ -6,7 +6,7 @@ import (
 	"runtime"
 )
 
-// Populated by -ldflags "-X github.com/agy-x/agy-x/internal/buildinfo.Version=..."
+// Populated by -ldflags "-X github.com/amemiya02/agy-x/internal/buildinfo.Version=..."
 var (
 	Version = "0.1.0-dev"
 	Commit  = "unknown"

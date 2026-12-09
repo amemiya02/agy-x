@@ -15,15 +15,15 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/agy-x/agy-x/internal/codeintel"
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/memory"
-	"github.com/agy-x/agy-x/internal/paths"
-	"github.com/agy-x/agy-x/internal/policy"
-	"github.com/agy-x/agy-x/internal/protocol"
-	"github.com/agy-x/agy-x/internal/store"
-	"github.com/agy-x/agy-x/internal/textutil"
-	"github.com/agy-x/agy-x/internal/transcript"
+	"github.com/amemiya02/agy-x/internal/codeintel"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/memory"
+	"github.com/amemiya02/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/policy"
+	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/store"
+	"github.com/amemiya02/agy-x/internal/textutil"
+	"github.com/amemiya02/agy-x/internal/transcript"
 )
 
 func (d *Daemon) registerPhase2Tools() {

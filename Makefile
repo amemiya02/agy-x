@@ -4,7 +4,7 @@ PNPM      ?= pnpm
 VERSION   ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo 0.1.0-dev)
 COMMIT    ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 DATE      ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
-PKG       := github.com/agy-x/agy-x/internal/buildinfo
+PKG       := github.com/amemiya02/agy-x/internal/buildinfo
 LDFLAGS   := -s -w -X $(PKG).Version=$(VERSION) -X $(PKG).Commit=$(COMMIT) -X $(PKG).Date=$(DATE)
 EXE       := $(shell $(GO) env GOEXE)
 # Release builds link only the tree-sitter grammars agy-x uses (about 3 MiB

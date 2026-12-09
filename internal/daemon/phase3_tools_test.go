@@ -15,9 +15,9 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/protocol"
-	"github.com/agy-x/agy-x/internal/store"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/store"
 )
 
 func (h *harness) toolAs(client, name string, args map[string]any) protocol.ToolCallResult {

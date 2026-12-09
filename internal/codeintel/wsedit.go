@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/agy-x/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/paths"
 )
 
 // editFS is an in-memory view of the files a WorkspaceEdit touches. Nothing

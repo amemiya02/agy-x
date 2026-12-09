@@ -3,7 +3,7 @@ package daemon
 import (
 	"testing"
 
-	"github.com/agy-x/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/protocol"
 )
 
 func TestBeginTurnKeys(t *testing.T) {

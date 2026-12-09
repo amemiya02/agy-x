@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/agy-x/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/config"
 )
 
 var sbplParamRef = regexp.MustCompile(`\(param "([A-Z_]+_[0-9]+)"\)`)

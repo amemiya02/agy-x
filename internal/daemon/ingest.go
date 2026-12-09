@@ -10,9 +10,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/store"
-	"github.com/agy-x/agy-x/internal/transcript"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/store"
+	"github.com/amemiya02/agy-x/internal/transcript"
 )
 
 // Transcript ingestion. PostToolUse carries no tool output, so the daemon

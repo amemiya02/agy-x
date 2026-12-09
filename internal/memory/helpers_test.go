@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/store"
-	"github.com/agy-x/agy-x/internal/transcript"
-	"github.com/agy-x/agy-x/internal/vcs"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/store"
+	"github.com/amemiya02/agy-x/internal/transcript"
+	"github.com/amemiya02/agy-x/internal/vcs"
 )
 
 // --- transcript fixtures --------------------------------------------------------

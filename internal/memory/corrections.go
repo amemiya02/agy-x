@@ -5,7 +5,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/agy-x/agy-x/internal/lazyre"
+	"github.com/amemiya02/agy-x/internal/lazyre"
 )
 
 // User corrections and preferences. Durable wording ("from now on", "always",

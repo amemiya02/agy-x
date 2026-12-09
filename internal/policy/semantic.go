@@ -3,7 +3,7 @@ package policy
 import (
 	"strings"
 
-	"github.com/agy-x/agy-x/internal/lazyre"
+	"github.com/amemiya02/agy-x/internal/lazyre"
 )
 
 // finalize derives line-level facts once every simple command is known:

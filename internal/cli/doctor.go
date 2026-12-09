@@ -8,7 +8,7 @@ import (
 	"os"
 	"os/signal"
 
-	"github.com/agy-x/agy-x/internal/doctor"
+	"github.com/amemiya02/agy-x/internal/doctor"
 )
 
 func init() {

@@ -12,7 +12,7 @@ package main
 import (
 	"os"
 
-	"github.com/agy-x/agy-x/internal/cli"
+	"github.com/amemiya02/agy-x/internal/cli"
 )
 
 func main() {

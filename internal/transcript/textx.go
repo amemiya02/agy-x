@@ -5,7 +5,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/agy-x/agy-x/internal/lazyre"
+	"github.com/amemiya02/agy-x/internal/lazyre"
 )
 
 // clipBytes returns the longest valid-UTF-8 prefix of s of at most n bytes.

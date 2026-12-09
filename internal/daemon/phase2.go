@@ -9,15 +9,15 @@ import (
 	"sync"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/bridge"
-	"github.com/agy-x/agy-x/internal/codeintel"
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/memory"
-	"github.com/agy-x/agy-x/internal/patcher"
-	"github.com/agy-x/agy-x/internal/policy"
-	"github.com/agy-x/agy-x/internal/protocol"
-	"github.com/agy-x/agy-x/internal/store"
-	"github.com/agy-x/agy-x/internal/textutil"
+	"github.com/amemiya02/agy-x/internal/bridge"
+	"github.com/amemiya02/agy-x/internal/codeintel"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/memory"
+	"github.com/amemiya02/agy-x/internal/patcher"
+	"github.com/amemiya02/agy-x/internal/policy"
+	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/store"
+	"github.com/amemiya02/agy-x/internal/textutil"
 )
 
 // Hook-path budgets for Phase 2 work. The hook client's own deadlines are

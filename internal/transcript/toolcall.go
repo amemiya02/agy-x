@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/agy-x/agy-x/internal/policy"
+	"github.com/amemiya02/agy-x/internal/policy"
 )
 
 // Class returns the policy class of the call's tool: read, write, command,

@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/sandbox"
-	"github.com/agy-x/agy-x/internal/textutil"
+	"github.com/amemiya02/agy-x/internal/sandbox"
+	"github.com/amemiya02/agy-x/internal/textutil"
 )
 
 const (

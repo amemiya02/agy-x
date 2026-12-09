@@ -16,13 +16,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/buildinfo"
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/proc"
-	"github.com/agy-x/agy-x/internal/store"
-	"github.com/agy-x/agy-x/internal/textutil"
-	"github.com/agy-x/agy-x/internal/tools"
-	"github.com/agy-x/agy-x/internal/transcript"
+	"github.com/amemiya02/agy-x/internal/buildinfo"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/proc"
+	"github.com/amemiya02/agy-x/internal/store"
+	"github.com/amemiya02/agy-x/internal/textutil"
+	"github.com/amemiya02/agy-x/internal/tools"
+	"github.com/amemiya02/agy-x/internal/transcript"
 )
 
 // MCP tool-schema cost. Every enabled MCP server's tool definitions are sent

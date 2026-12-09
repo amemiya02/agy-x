@@ -15,8 +15,8 @@ import (
 
 	"github.com/pelletier/go-toml/v2"
 
-	"github.com/agy-x/agy-x/internal/paths"
-	"github.com/agy-x/agy-x/internal/textutil"
+	"github.com/amemiya02/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/textutil"
 )
 
 //go:embed defaults.toml

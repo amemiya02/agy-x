@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/agy-x/agy-x/internal/buildinfo"
+	"github.com/amemiya02/agy-x/internal/buildinfo"
 )
 
 const usage = `agy-x - native Antigravity plugin runtime

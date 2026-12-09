@@ -208,7 +208,7 @@ Verify a downloaded release:
 ```sh
 cosign verify-blob \
   --certificate agy-x_<v>_checksums.txt.pem --signature agy-x_<v>_checksums.txt.sig \
-  --certificate-identity https://github.com/agy-x/agy-x/.github/workflows/release.yml@refs/tags/v<v> \
+  --certificate-identity https://github.com/amemiya02/agy-x/.github/workflows/release.yml@refs/tags/v<v> \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   agy-x_<v>_checksums.txt
 sha256sum -c agy-x_<v>_checksums.txt --ignore-missing

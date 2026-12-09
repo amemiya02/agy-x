@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/policy"
-	"github.com/agy-x/agy-x/internal/textutil"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/policy"
+	"github.com/amemiya02/agy-x/internal/textutil"
 )
 
 // Defaults applied by NewLedger to zero TranscriptConfig fields.

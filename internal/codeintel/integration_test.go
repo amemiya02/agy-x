@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/proc"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/proc"
 )
 
 // findServer locates a real language server binary or skips the test.

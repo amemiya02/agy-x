@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/protocol"
 )
 
 // Injection. Candidates are the workspace's (and global) active and pinned

@@ -7,9 +7,9 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/agy-x/agy-x/internal/protocol"
-	"github.com/agy-x/agy-x/internal/state"
-	"github.com/agy-x/agy-x/internal/store"
+	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/state"
+	"github.com/amemiya02/agy-x/internal/store"
 )
 
 // profiles tracks hot-switched (/profile) overrides per workspace. They are

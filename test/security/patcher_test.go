@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/patcher"
+	"github.com/amemiya02/agy-x/internal/patcher"
 )
 
 // Black-box escape tests for internal/patcher. Every test asserts both the

@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/paths"
 )
 
 // Archives are lossless snapshots of whole directories that live outside the

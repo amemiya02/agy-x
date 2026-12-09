@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/agy-x/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/config"
 )
 
 // classifyFixture uses non-existent absolute paths so canonicalisation is

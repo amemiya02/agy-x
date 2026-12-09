@@ -7,7 +7,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/agy-x/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/paths"
 )
 
 // canonicalExisting returns the absolute, symlink-resolved form of an

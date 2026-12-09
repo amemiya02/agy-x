@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/agy-x/agy-x/internal/lazyre"
+	"github.com/amemiya02/agy-x/internal/lazyre"
 )
 
 const devNull = "/dev/null"

@@ -15,11 +15,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/ipc"
-	"github.com/agy-x/agy-x/internal/paths"
-	"github.com/agy-x/agy-x/internal/protocol"
-	"github.com/agy-x/agy-x/internal/state"
-	"github.com/agy-x/agy-x/internal/store"
+	"github.com/amemiya02/agy-x/internal/ipc"
+	"github.com/amemiya02/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/state"
+	"github.com/amemiya02/agy-x/internal/store"
 )
 
 // harness runs a daemon in-process against a private data dir.

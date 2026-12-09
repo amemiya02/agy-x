@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/paths"
 )
 
 // Spec is the resolved sandbox policy for one command.

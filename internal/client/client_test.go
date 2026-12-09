@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/ipc"
-	"github.com/agy-x/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/ipc"
+	"github.com/amemiya02/agy-x/internal/paths"
 )
 
 // TestMain doubles as the fake daemon Spawn starts: `<test binary> daemon`

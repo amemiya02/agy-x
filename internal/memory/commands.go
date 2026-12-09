@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/agy-x/agy-x/internal/lazyre"
+	"github.com/amemiya02/agy-x/internal/lazyre"
 )
 
 // Stable project commands: successful build/test/lint/format/typecheck

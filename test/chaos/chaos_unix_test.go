@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/protocol"
 )
 
 func resume(pid int) { _ = syscall.Kill(pid, syscall.SIGCONT) }

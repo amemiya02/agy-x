@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/textutil"
+	"github.com/amemiya02/agy-x/internal/textutil"
 )
 
 // Database helpers shared by the service, governance and injection code.

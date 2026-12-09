@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/gate"
-	"github.com/agy-x/agy-x/internal/store"
-	"github.com/agy-x/agy-x/internal/vcs"
+	"github.com/amemiya02/agy-x/internal/gate"
+	"github.com/amemiya02/agy-x/internal/store"
+	"github.com/amemiya02/agy-x/internal/vcs"
 )
 
 // Record statuses (worktrees.status). StatusMissing is never stored: Get and

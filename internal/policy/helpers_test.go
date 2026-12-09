@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/agy-x/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/config"
 )
 
 // testEnv is a workspace in a temporary directory plus an engine.

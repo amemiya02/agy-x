@@ -15,8 +15,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/paths"
 )
 
 // bwrapCandidates are the only locations bubblewrap is trusted from. A PATH

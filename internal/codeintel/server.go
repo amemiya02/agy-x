@@ -15,8 +15,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/buildinfo"
-	"github.com/agy-x/agy-x/internal/proc"
+	"github.com/amemiya02/agy-x/internal/buildinfo"
+	"github.com/amemiya02/agy-x/internal/proc"
 )
 
 // ServerStatus.State values.

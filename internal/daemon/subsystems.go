@@ -7,14 +7,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/approval"
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/paths"
-	"github.com/agy-x/agy-x/internal/policy"
-	"github.com/agy-x/agy-x/internal/protocol"
-	"github.com/agy-x/agy-x/internal/sandbox"
-	"github.com/agy-x/agy-x/internal/state"
-	"github.com/agy-x/agy-x/internal/vcs"
+	"github.com/amemiya02/agy-x/internal/approval"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/policy"
+	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/sandbox"
+	"github.com/amemiya02/agy-x/internal/state"
+	"github.com/amemiya02/agy-x/internal/vcs"
 )
 
 // subsystems holds the engines wired into the daemon.

@@ -21,11 +21,11 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/agy-x/agy-x/internal/buildinfo"
-	"github.com/agy-x/agy-x/internal/client"
-	"github.com/agy-x/agy-x/internal/protocol"
-	"github.com/agy-x/agy-x/internal/tools"
-	"github.com/agy-x/agy-x/internal/uiassets"
+	"github.com/amemiya02/agy-x/internal/buildinfo"
+	"github.com/amemiya02/agy-x/internal/client"
+	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/tools"
+	"github.com/amemiya02/agy-x/internal/uiassets"
 )
 
 // Extension identifiers advertised in the server capabilities.

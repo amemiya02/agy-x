@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/gate"
-	"github.com/agy-x/agy-x/internal/sandbox"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/gate"
+	"github.com/amemiya02/agy-x/internal/sandbox"
 )
 
 // Verify auto-commits the worktree and runs the quality gate in it (Root =

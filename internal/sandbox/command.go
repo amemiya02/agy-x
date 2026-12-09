@@ -6,7 +6,7 @@ import (
 	"os/exec"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/config"
 )
 
 // waitDelay bounds how long Wait waits for stdio copying after the command

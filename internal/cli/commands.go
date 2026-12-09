@@ -17,14 +17,14 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/client"
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/daemon"
-	"github.com/agy-x/agy-x/internal/hook"
-	"github.com/agy-x/agy-x/internal/mcpserver"
-	"github.com/agy-x/agy-x/internal/paths"
-	"github.com/agy-x/agy-x/internal/protocol"
-	"github.com/agy-x/agy-x/internal/sandbox"
+	"github.com/amemiya02/agy-x/internal/client"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/daemon"
+	"github.com/amemiya02/agy-x/internal/hook"
+	"github.com/amemiya02/agy-x/internal/mcpserver"
+	"github.com/amemiya02/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/sandbox"
 )
 
 func init() {

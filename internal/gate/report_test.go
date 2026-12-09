@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/config"
 )
 
 func TestErrorHashStableAcrossNoise(t *testing.T) {

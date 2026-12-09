@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/paths"
 )
 
 // Workspace config files are repository content: whatever can write the

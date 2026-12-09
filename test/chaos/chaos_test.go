@@ -22,8 +22,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/proc"
-	"github.com/agy-x/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/proc"
+	"github.com/amemiya02/agy-x/internal/protocol"
 )
 
 var agyx string
@@ -37,7 +37,7 @@ func TestMain(m *testing.M) {
 	if runtime.GOOS == "windows" {
 		agyx += ".exe"
 	}
-	build := exec.Command("go", "build", "-trimpath", "-o", agyx, "github.com/agy-x/agy-x/cmd/agy-x")
+	build := exec.Command("go", "build", "-trimpath", "-o", agyx, "github.com/amemiya02/agy-x/cmd/agy-x")
 	build.Env = append(os.Environ(), "CGO_ENABLED=0")
 	if out, err := build.CombinedOutput(); err != nil {
 		fmt.Fprintf(os.Stderr, "build agy-x: %v\n%s", err, out)

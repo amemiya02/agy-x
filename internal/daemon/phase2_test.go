@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/protocol"
 )
 
 // envFakeMCP turns the test binary into a minimal stdio MCP server.

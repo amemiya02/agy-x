@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/agy-x/agy-x/internal/textutil"
+	"github.com/amemiya02/agy-x/internal/textutil"
 )
 
 // Level indexes for global files; walk levels count from 0 (workspace root).

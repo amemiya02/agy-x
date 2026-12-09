@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/agy-x/agy-x/internal/protocol"
-	"github.com/agy-x/agy-x/internal/sandbox"
+	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/sandbox"
 )
 
 // weakening is a workspace config that would switch sandboxing off and

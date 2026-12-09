@@ -14,12 +14,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/buildinfo"
-	"github.com/agy-x/agy-x/internal/daemon"
-	"github.com/agy-x/agy-x/internal/ipc"
-	"github.com/agy-x/agy-x/internal/paths"
-	"github.com/agy-x/agy-x/internal/protocol"
-	"github.com/agy-x/agy-x/internal/store"
+	"github.com/amemiya02/agy-x/internal/buildinfo"
+	"github.com/amemiya02/agy-x/internal/daemon"
+	"github.com/amemiya02/agy-x/internal/ipc"
+	"github.com/amemiya02/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/store"
 )
 
 // isolate points agy-x at a private data directory and home, so no test

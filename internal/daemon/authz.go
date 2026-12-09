@@ -5,10 +5,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/ipc"
-	"github.com/agy-x/agy-x/internal/protocol"
-	"github.com/agy-x/agy-x/internal/state"
-	"github.com/agy-x/agy-x/internal/tools"
+	"github.com/amemiya02/agy-x/internal/ipc"
+	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/state"
+	"github.com/amemiya02/agy-x/internal/tools"
 )
 
 // readOnlyTools are catalog tools a confined caller may still use.

@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/paths"
 )
 
 // Location is a span in a file. Lines and columns are 1-based; columns count

@@ -18,7 +18,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/agy-x/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/paths"
 )
 
 // Kind classifies a checkpoint.

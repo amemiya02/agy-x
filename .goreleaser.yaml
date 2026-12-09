@@ -24,9 +24,9 @@ builds:
       - grammar_subset_rust
     ldflags:
       - -s -w
-      - -X github.com/agy-x/agy-x/internal/buildinfo.Version={{ .Version }}
-      - -X github.com/agy-x/agy-x/internal/buildinfo.Commit={{ .ShortCommit }}
-      - -X github.com/agy-x/agy-x/internal/buildinfo.Date={{ .CommitDate }}
+      - -X github.com/amemiya02/agy-x/internal/buildinfo.Version={{ .Version }}
+      - -X github.com/amemiya02/agy-x/internal/buildinfo.Commit={{ .ShortCommit }}
+      - -X github.com/amemiya02/agy-x/internal/buildinfo.Date={{ .CommitDate }}
     mod_timestamp: "{{ .CommitTimestamp }}"
     goos: [darwin, linux, windows]
     goarch: [amd64, arm64]
@@ -39,9 +39,9 @@ builds:
     tags: *grammar_tags
     ldflags:
       - -s -w
-      - -X github.com/agy-x/agy-x/internal/buildinfo.Version={{ .Version }}
-      - -X github.com/agy-x/agy-x/internal/buildinfo.Commit={{ .ShortCommit }}
-      - -X github.com/agy-x/agy-x/internal/buildinfo.Date={{ .CommitDate }}
+      - -X github.com/amemiya02/agy-x/internal/buildinfo.Version={{ .Version }}
+      - -X github.com/amemiya02/agy-x/internal/buildinfo.Commit={{ .ShortCommit }}
+      - -X github.com/amemiya02/agy-x/internal/buildinfo.Date={{ .CommitDate }}
     mod_timestamp: "{{ .CommitTimestamp }}"
     goos: [darwin, linux, windows]
     goarch: [amd64, arm64]

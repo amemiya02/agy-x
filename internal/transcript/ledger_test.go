@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/config"
 )
 
 var fixtureT0 = time.Date(2026, 11, 3, 9, 15, 0, 0, time.UTC)

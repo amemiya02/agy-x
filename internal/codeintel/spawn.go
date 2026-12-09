@@ -10,8 +10,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/paths"
 )
 
 // serverSpec is everything needed to launch one language server for one

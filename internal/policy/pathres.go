@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/agy-x/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/paths"
 )
 
 const maxSymlinkHops = 40

@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/paths"
-	"github.com/agy-x/agy-x/internal/vcs"
+	"github.com/amemiya02/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/vcs"
 )
 
 // Identity of agy-x's internal commits.

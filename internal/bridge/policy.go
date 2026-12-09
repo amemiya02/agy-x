@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/agy-x/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/paths"
 )
 
 // foldPaths is set where the default filesystems ignore case (macOS and

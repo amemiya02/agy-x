@@ -6,7 +6,7 @@ import (
 	"errors"
 	"math"
 
-	"github.com/agy-x/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/config"
 )
 
 // Consolidation folds one candidate into the memories table inside a write

@@ -12,14 +12,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/config"
-	"github.com/agy-x/agy-x/internal/gate"
-	"github.com/agy-x/agy-x/internal/protocol"
-	"github.com/agy-x/agy-x/internal/sandbox"
-	"github.com/agy-x/agy-x/internal/store"
-	"github.com/agy-x/agy-x/internal/textutil"
-	"github.com/agy-x/agy-x/internal/vcs"
-	"github.com/agy-x/agy-x/internal/worktree"
+	"github.com/amemiya02/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/gate"
+	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/sandbox"
+	"github.com/amemiya02/agy-x/internal/store"
+	"github.com/amemiya02/agy-x/internal/textutil"
+	"github.com/amemiya02/agy-x/internal/vcs"
+	"github.com/amemiya02/agy-x/internal/worktree"
 )
 
 // phase3 holds the Stop gate, its circuit breaker and worktree orchestration.

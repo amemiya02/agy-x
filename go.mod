@@ -1,4 +1,4 @@
-module github.com/agy-x/agy-x
+module github.com/amemiya02/agy-x
 
 go 1.26.0
 

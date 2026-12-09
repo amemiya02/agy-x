@@ -12,10 +12,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/agy-x/agy-x/internal/paths"
-	"github.com/agy-x/agy-x/internal/protocol"
-	"github.com/agy-x/agy-x/internal/textutil"
-	"github.com/agy-x/agy-x/internal/tools"
+	"github.com/amemiya02/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/textutil"
+	"github.com/amemiya02/agy-x/internal/tools"
 )
 
 // toolCtx is the per-call context handed to tool implementations.

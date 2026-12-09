@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strconv"
 
-	"github.com/agy-x/agy-x/internal/config"
+	"github.com/amemiya02/agy-x/internal/config"
 )
 
 // statFunc reports whether p exists and whether it is a directory.

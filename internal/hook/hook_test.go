@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/agy-x/agy-x/internal/client"
-	"github.com/agy-x/agy-x/internal/paths"
-	"github.com/agy-x/agy-x/internal/protocol"
-	"github.com/agy-x/agy-x/internal/sandbox"
-	"github.com/agy-x/agy-x/internal/state"
+	"github.com/amemiya02/agy-x/internal/client"
+	"github.com/amemiya02/agy-x/internal/paths"
+	"github.com/amemiya02/agy-x/internal/protocol"
+	"github.com/amemiya02/agy-x/internal/sandbox"
+	"github.com/amemiya02/agy-x/internal/state"
 )
 
 // offline returns a runner whose daemon is unreachable and never spawned.

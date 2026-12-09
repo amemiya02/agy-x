@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/agy-x/agy-x/internal/lazyre"
-	"github.com/agy-x/agy-x/internal/textutil"
-	"github.com/agy-x/agy-x/internal/transcript"
+	"github.com/amemiya02/agy-x/internal/lazyre"
+	"github.com/amemiya02/agy-x/internal/textutil"
+	"github.com/amemiya02/agy-x/internal/transcript"
 )
 
 // Extract is Stage 1: it turns one batch of transcript steps (normally the

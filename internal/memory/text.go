@@ -8,8 +8,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/agy-x/agy-x/internal/lazyre"
-	"github.com/agy-x/agy-x/internal/textutil"
+	"github.com/amemiya02/agy-x/internal/lazyre"
+	"github.com/amemiya02/agy-x/internal/textutil"
 )
 
 // Memory text comes from transcripts (tool output, user messages, model tool
